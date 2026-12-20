@@ -104,3 +104,14 @@ Carrier sorties now receive additional flight-deck dressing: deck-edge safety li
 These are procedural 3D presentation and gameplay-readability improvements, not claims of certified aircraft/carrier engineering simulation. Catapult and arrestor markings are visual; carrier launch/recovery physics, high-fidelity authored assets, and full scenario-specific AI behavior remain future work. Mission objectives continue to use the existing abstract three-zone control framework.
 
 The selected Dawn/Noon/Dusk/Night preset and weather visibility now affect theatre sky colour, ambient illumination, sun intensity and fog distance when a sortie is built. The simulation's existing wind, gust, turbulence and sea-state values continue to feed the vehicle dynamics layer.
+
+
+## Vehicle motion and carrier-deck milestone
+
+The latest development pass adds:
+- **Carrier launch/recovery gameplay:** carrier missions now begin as a deck-start rather than already cruising. Build speed with throttle, continue down the deck, and reach the launch area to depart. A controlled low-energy return over the deck can trigger a deck recovery and stop the aircraft. This is a simplified gameplay model, not a physically accurate steam/electromagnetic catapult or arresting-wire simulation.
+- **Ground running gear animation:** detailed wheel and roller meshes now rotate from vehicle speed, with subtle chassis response while moving.
+- **Vessel motion:** ships receive sea-state-driven pitch, roll and heave; stern propeller details animate.
+- **Theatre infrastructure:** airfields now have additional taxiway/apron/hold-short geometry, island theatres receive a compact runway, and coastal theatres have expanded port berths, breakwaters, container stacks and crane facilities. Alpine, desert, arctic and island theatres also gain distinct distant landform silhouettes.
+
+The new motion layer is in [frontline-vehicle-motion.js](./frontline-vehicle-motion.js). These are simulation and procedural-geometry improvements, but the platform models remain custom low-poly procedural assets. Artist-authored aircraft and ship meshes, fully articulated suspension travel, robust deck traffic management, and broader mission-specific AI remain outstanding. Live browser testing is still required.
