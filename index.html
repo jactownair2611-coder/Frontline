@@ -771,13 +771,28 @@ function buildCockpit(){
   yokes.forEach(x=>{let hub=mesh(panel,new THREE.CylinderGeometry(.045,.055,.08,12),metal);hub.position.set(x,-.28,.18);hub.rotation.x=Math.PI/2;let wheel=mesh(panel,new THREE.TorusGeometry(.135,.018,8,24),rubber);wheel.position.set(x,-.28,.235);let spoke=mesh(panel,new THREE.BoxGeometry(.025,.22,.026),metal);spoke.position.set(x,-.28,.22)});
  }
  // The trainer has a conventional round standby-instrument cluster; other suites have differing switch strips.
- let gaugeCount=suite.gauges||0;
+ let gaugeCount=suite.gauges||0,analogGauges=[];
+ const gaugeTypes=profile.domain==="heli"||profile.domain==="drone"?["ROTOR","TORQUE","ALT","V/S","FUEL","COMPASS"]:profile.domain==="naval"||profile.domain==="sub"?["SPEED","DEPTH","ENGINE","RUDDER","FUEL","COMPASS"]:profile.domain==="ground"?["SPEED","ENGINE","TEMP","FUEL","STEER","HEALTH"]:["AIRSPEED","ALT","V/S","RPM","FUEL","COMPASS"];
  for(let i=0;i<gaugeCount;i++){
   let col=i%3,row=Math.floor(i/3),x=-.57+col*.57,y=-.115-row*.14;
-  let face=mesh(panel,new THREE.CircleGeometry(.057,18),dark);face.position.set(x,y,.205);
-  let ring=mesh(panel,new THREE.TorusGeometry(.061,.012,7,20),metal);ring.position.set(x,y,.215);
-  let needle=mesh(panel,new THREE.BoxGeometry(.008,.075,.008),mat(0xd6d49b,.3,.35));needle.position.set(x,y+.006,.225);needle.rotation.z=(i*1.31)%6.28;
+  const instrument=new THREE.Group();panel.add(instrument);instrument.position.set(x,y,.205);
+  let face=mesh(instrument,new THREE.CircleGeometry(.057,24),dark);
+  let ring=mesh(instrument,new THREE.TorusGeometry(.061,.012,8,24),metal);
+  for(let tick=0;tick<12;tick++){
+   const a=tick*Math.PI/6,major=tick%3===0;
+   const mark=mesh(instrument,new THREE.BoxGeometry(major?.006:.004,major?.014:.009,.004),metal);
+   mark.position.set(Math.sin(a)*.043,Math.cos(a)*.043,.006);mark.rotation.z=-a;
+  }
+  const needlePivot=new THREE.Group();instrument.add(needlePivot);needlePivot.position.z=.012;
+  const needle=mesh(needlePivot,new THREE.BoxGeometry(.005,.071,.006),mat(0xd6d49b,.3,.35));needle.position.y=.027;
+  const hub=mesh(instrument,new THREE.SphereGeometry(.009,10,8),metal);hub.position.z=.018;
+  const label=document.createElement("canvas");label.width=128;label.height=30;
+  const lx=label.getContext("2d");lx.fillStyle="#a7bea5";lx.font="bold 18px monospace";lx.textAlign="center";lx.fillText(gaugeTypes[i%gaugeTypes.length],64,21);
+  const texture=new THREE.CanvasTexture(label),plate=mesh(instrument,new THREE.PlaneGeometry(.09,.021),new THREE.MeshBasicMaterial({map:texture,transparent:true}));
+  plate.position.set(0,-.073,.01);
+  analogGauges.push({type:gaugeTypes[i%gaugeTypes.length],needle:needlePivot,face});
  }
+ panel.userData.analogGauges=analogGauges;
  if(suite.hud){
   let glassFrame=mesh(panel,new THREE.BoxGeometry(.34,.24,.025),mat(0x37453d,.5,.5));glassFrame.position.set(0,.34,-.08);
   let combiner=mesh(panel,new THREE.PlaneGeometry(.29,.19),new THREE.MeshBasicMaterial({color:0x8ed7b5,transparent:true,opacity:.12,side:THREE.DoubleSide}));combiner.position.set(0,.34,-.06);
@@ -787,14 +802,17 @@ function buildCockpit(){
  for(let i=0;i<8;i++){let sw=mesh(panel,new THREE.CylinderGeometry(.018,.018,.055,8),i%2?metal:mat(0x9fbd79,.4,.25));sw.position.set(-.39+(i%4)*.26,.42+(Math.floor(i/4)*.05),-.02)}
  for(let side of [-1,1]){let col=mesh(panel,new THREE.BoxGeometry(.13,.62,.5),mat(0x28362e));col.position.set(side*.96,-.08,-.05);let rail=mesh(panel,new THREE.BoxGeometry(.035,.68,.56),metal);rail.position.set(side*1.015,-.08,-.05)}
  // Clickable physical cockpit switches replace the old floating HTML control panel.
- const commands=["BATTERY","FUEL","HYD","ENGINE","PARK"],labels=["POWER","FUEL","HYD","START","BRAKE"],switches=[];
+ const commands=["BATTERY","FUEL","HYD","ENGINE","PARK","GEAR","FLAPS","LIGHTS","AP","NAV","HOOK","PAGE_DECK"];
+ const labels=["POWER","FUEL","HYD","START","BRAKE","GEAR","FLAPS","LIGHTS","A/P","NAV","HOOK","DECK"];
+ const switches=[];
  commands.forEach((command,i)=>{
-  const x=-.64+i*.32,base=mesh(panel,new THREE.BoxGeometry(.25,.105,.065),dark);base.position.set(x,-.205,.145);
-  const cap=mesh(panel,new THREE.BoxGeometry(.18,.07,.055),mat(0x60745b,.38,.34));cap.position.set(x,-.175,.19);
+  const col=i%6,row=Math.floor(i/6),x=-.67+col*.268,y=-.205-row*.145;
+  const base=mesh(panel,new THREE.BoxGeometry(.218,.078,.06),dark);base.position.set(x,y-.012,.145);
+  const cap=mesh(panel,new THREE.BoxGeometry(.16,.048,.05),mat(0x60745b,.38,.34));cap.position.set(x,y+.018,.19);
   cap.userData.command=command;
-  const canvasLabel=document.createElement("canvas");canvasLabel.width=128;canvasLabel.height=48;
-  const cx=canvasLabel.getContext("2d");cx.fillStyle="#111a15";cx.fillRect(0,0,128,48);cx.fillStyle="#dce9ce";cx.font="bold 19px monospace";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(labels[i],64,24);
-  const tex=new THREE.CanvasTexture(canvasLabel),plate=mesh(panel,new THREE.PlaneGeometry(.17,.045),new THREE.MeshBasicMaterial({map:tex,transparent:true}));plate.position.set(x,-.175,.221);
+  const canvasLabel=document.createElement("canvas");canvasLabel.width=128;canvasLabel.height=36;
+  const cx=canvasLabel.getContext("2d");cx.fillStyle="#111a15";cx.fillRect(0,0,128,36);cx.fillStyle="#dce9ce";cx.font="bold 17px monospace";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(labels[i],64,18);
+  const tex=new THREE.CanvasTexture(canvasLabel),plate=mesh(panel,new THREE.PlaneGeometry(.15,.03),new THREE.MeshBasicMaterial({map:tex,transparent:true}));plate.position.set(x,y+.018,.219);
   switches.push({command,cap});
  });
  panel.userData.switches=switches;
@@ -834,7 +852,7 @@ function buildWorld(){
   heading,pitch:0,roll:0,vs:0,collective:.47,condition:100,fuel:100,engine:0,gear:true,stall:false,
   trim:0,flaps:0,electrical:false,hydraulic:false,fuelPump:false,engineRunning:false,startRequested:false,startTimer:0,
   rotorRpm:0,rotorGovernor:true,lights:false,antiIce:false,parkingBrake:true,anchor:true,ballast:false,apu:false,
-  pressurization:true,pitotHeat:false,canopyHeat:false,canopyLatched:true,deice:false,fuelBalance:true,cargoDoor:false,
+  pressurization:true,pitotHeat:false,canopyHeat:false,canopyLatched:true,deice:false,fuelBalance:true,cargoDoor:false,tailhook:false,carrierRecovery:null,
   surveySensor:true,supportTransfer:false,instructorAssist:false,hudBrightness:100,mapLight:true
  };
  launchOrigin=playerModel.position.clone();
@@ -1425,6 +1443,7 @@ function cockpitCommand(cmd){
    else{flight.parkingBrake=!flight.parkingBrake;addFeed("PARKING BRAKE "+(flight.parkingBrake?"SET":"RELEASED"))}
    break;
   case "LIGHTS":avionics.lights=!avionics.lights;flight.lights=avionics.lights;if(playerModel&&playerModel.userData.auxLights)playerModel.userData.auxLights.forEach(o=>o.visible=avionics.lights);addFeed("EXTERIOR LIGHTS "+(avionics.lights?"ON":"OFF"));break;
+  case "HOOK":flight.tailhook=!flight.tailhook;addFeed("DECK RECOVERY HOOK "+(flight.tailhook?"EXTENDED":"RETRACTED"));break;
   case "TRIM_DOWN":flight.trim=clamp((flight.trim||0)-.01,-.15,.15);break;
   case "TRIM_UP":flight.trim=clamp((flight.trim||0)+.01,-.15,.15);break;
   case "COMMS":avionics.radio=!avionics.radio;addFeed("TRAINING RADIO "+(avionics.radio?"MONITORING":"STANDBY"));notify(avionics.radio?"Training radio monitoring.":"Training radio standby.");break;
@@ -1454,7 +1473,11 @@ function cockpitCommand(cmd){
 }
 function updatePhysicalCockpitSwitches(){
  const switches=camera.userData.panel?.userData.switches||[];
- const active={BATTERY:!!avionics.battery,FUEL:!!avionics.fuelPump,HYD:!!avionics.hydraulic,ENGINE:!!flight?.engineRunning,PARK:!!flight?.parkingBrake};
+ const active={
+  BATTERY:!!avionics.battery,FUEL:!!avionics.fuelPump,HYD:!!avionics.hydraulic,ENGINE:!!flight?.engineRunning,
+  PARK:!!flight?.parkingBrake,GEAR:!!gearDown,FLAPS:!!flapsDown,LIGHTS:!!avionics.lights,
+  AP:!!avionics.ap,NAV:!!avionics.nav,HOOK:!!flight?.tailhook,PAGE_DECK:avionics.page==="DECK"
+ };
  switches.forEach(({command,cap})=>{cap.material.color.setHex(active[command]?0x91b978:0x53645a);cap.material.emissive.setHex(active[command]?0x294a24:0x101713);cap.material.emissiveIntensity=active[command]?.7:.15});
 }
 function syncCockpitUI(){
@@ -1528,8 +1551,23 @@ function improvedUpdateCockpit(){
  else if(title==="FUEL")lines=["QUANTITY "+Math.round(flight.fuel)+" %","BOOST PUMP "+(avionics.fuelPump?"ON":"OFF"),"BALANCE "+(flight.fuelBalance?"AUTO":"MANUAL"),"EST RANGE "+Math.round(flight.fuel*Math.max(1,flight.speed*.12))+" M","RESERVE "+(flight.fuel<18?"LOW":"AVAILABLE")];
  else if(title==="WX")lines=["WEATHER "+theatre.toUpperCase(),"CLOUD / WIND REVIEW","AIRFRAME DE-ICE "+(flight.deice?"ON":"OFF"),"PITOT HEAT "+(flight.pitotHeat?"ON":"OFF"),"MAP LIGHT "+(flight.mapLight?"ON":"OFF")];
  else if(title==="AIRSPACE")lines=["FRIENDLY UNITS "+wingmen.length,"ON STATION "+wingmen.filter(u=>u.state==="ON STATION").length,"TRAINING CONTACTS "+bots.filter(b=>!b.disabled).length,"DATA LINK "+(avionics.dataLink?"CONNECTED":"STANDBY"),"MISSION "+mission.toUpperCase()];
- else lines=["PREFLIGHT / SYSTEM CHECK","BATTERY "+(flight.electrical?"ON":"OFF"),"HYDRAULICS "+(avionics.hydraulic?"CHECK":"FAULT"),"FUEL "+(flight.fuel>15?"SUFFICIENT":"LOW"),"FLIGHT CONTROLS "+(flight.condition>50?"CHECKED":"INSPECT")];
+ else if(title==="DECK"){
+  const local=carrierModel?carrierModel.worldToLocal(playerModel.position.clone()):null;
+  const laneX=local&&carrierModel?-(VEHICLES.carrier.span*.11)+local.z*.19:0;
+  lines=["CARRIER "+(carrierModel?"IN RANGE":"NOT PRESENT"),"DECK X-TRACK "+(local?Math.round(local.x-laneX):"—"),"HOOK "+(flight.tailhook?"EXTENDED":"RETRACTED"),"RECOVERY "+(flight.carrierRecovery?.phase||"STANDBY"),"WIRE "+(flight.carrierWire>=0?flight.carrierWire+1:"ARMED")];
+ }else lines=["PREFLIGHT / SYSTEM CHECK","BATTERY "+(flight.electrical?"ON":"OFF"),"HYDRAULICS "+(avionics.hydraulic?"CHECK":"FAULT"),"FUEL "+(flight.fuel>15?"SUFFICIENT":"LOW"),"FLIGHT CONTROLS "+(flight.condition>50?"CHECKED":"INSPECT")];
  let suite=window.FRONTLINE_COCKPIT_SUITES?.get(selected);
+ const gauges=camera.userData.panel.userData.analogGauges||[];
+ const ratio=(v,min,max)=>clamp((v-min)/Math.max(.001,max-min),0,1);
+ const values={
+  AIRSPEED:ratio(sp,0,profile.max||220),SPEED:ratio(sp,0,profile.max||40),
+  ALT:ratio(Math.abs(alt),0,150),DEPTH:ratio(Math.abs(alt),0,70),
+  "V/S":ratio(vs,-15,15),RPM:ratio(flight.engine,0,1),ROTOR:ratio(flight.rotorRpm||0,0,1.15),
+  TORQUE:ratio(flight.throttle,0,1),ENGINE:ratio(flight.engine,0,1),TEMP:ratio(flight.engine,0,1),
+  FUEL:ratio(flight.fuel,0,100),COMPASS:((hdg%360)/360),RUDDER:ratio(Math.abs(flight.sideslip||0),0,.6),
+  STEER:ratio(Math.abs(flight.heading%1),0,1),HEALTH:ratio(flight.condition,0,100)
+ };
+ gauges.forEach(g=>{const v=values[g.type]??.5;g.needle.rotation.z=-Math.PI*.82+v*Math.PI*1.64});
  drawScreen(s.left,suite?.display?.[title]||title,lines,"#9dd5b1");
  drawScreen(s.right,suite?.name?.split(" ")[0]+" SYSTEMS",["GEAR "+(gearDown?"DOWN":"UP"),"FLAPS "+(flapsDown?"EXT":"RET"),"FUEL "+Math.round(flight.fuel)+" %","ENG "+Math.round(flight.engine*100)+" %","HEALTH "+Math.round(flight.condition)+" %"],"#9dc4df");
  drawScreen(s.mini,"GUIDANCE",["HDG "+String(hdg).padStart(3,"0"),"SEL "+Math.round(avionics.targetHeading)+"°","ALT "+Math.round(avionics.targetAltitude)+" M"],"#d7c58f");
