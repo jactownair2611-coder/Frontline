@@ -105,7 +105,7 @@ function buildShip(id,a){
  for(let side of [-1,1]){
   const shaft=tube(g,vec(side*p.span*.075,.72,p.length*.34),vec(side*p.span*.11,.48,p.length*.48),.13,metal);parts.push(shaft);
   const hub=mesh(g,new THREE.CylinderGeometry(.34,.34,.28,16),dark);hub.position.set(side*p.span*.11,.42,p.length*.47);hub.rotation.z=Math.PI/2;parts.push(hub);
-  for(let blade=0;blade<3;blade++){let prop=mesh(g,new THREE.BoxGeometry(.12,.72,.2),metal);prop.position.set(side*p.span*.11,.42,p.length*.47);prop.rotation.x=blade*Math.PI*2/3;prop.rotation.z=.22;parts.push(prop)}
+  for(let blade=0;blade<3;blade++){let prop=mesh(g,new THREE.BoxGeometry(.12,.72,.2),metal);prop.position.set(side*p.span*.11,.42,p.length*.47);prop.rotation.x=blade*Math.PI*2/3;prop.rotation.z=.22;prop.userData.motionPropeller=true;parts.push(prop)}
   const rudder=mesh(g,new THREE.BoxGeometry(.16,1.7,2.1),dark);rudder.position.set(side*p.span*.1,.45,p.length*.42);rudder.rotation.y=side*.08;parts.push(rudder);
   for(let n=0;n<5;n++){let port=mesh(g,new THREE.SphereGeometry(.18,10,8),glass);port.position.set(side*p.span*.43,1.35,-p.length*.25+n*p.length*.105);port.scale.set(.12,1,.72);parts.push(port)}
   const anchor=tube(g,vec(side*p.span*.36,1.45,-p.length*.43),vec(side*p.span*.36,.3,-p.length*.49),.045,metal);parts.push(anchor);
@@ -126,7 +126,7 @@ function buildGround(id,a){
    const count=Math.max(5,Math.round(p.length*1.02));
    for(let n=0;n<count;n++){
     let z=-p.length*.34+n*(p.length*.68/(count-1));
-    let wheel=mesh(g,new THREE.CylinderGeometry(.27,.27,.18,14),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.68,z);parts.push(wheel);
+    let wheel=mesh(g,new THREE.CylinderGeometry(.27,.27,.18,14),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.68,z);wheel.userData.motionWheel=true;parts.push(wheel);
     let hub=mesh(g,new THREE.CylinderGeometry(.11,.11,.205,12),metal);hub.rotation.z=Math.PI/2;hub.position.set(x+side*.04,.68,z);parts.push(hub);
     let arm=tube(g,vec(x-side*.06,.98,z),vec(x-side*.06,.7,z),.04,metal);parts.push(arm);
    }
@@ -137,7 +137,7 @@ function buildGround(id,a){
    let count= id==="jeep"?2:3;
    for(let n=0;n<count;n++){
     let z=-p.length*.28+n*(p.length*.56/Math.max(1,count-1));
-    let wheel=mesh(g,new THREE.TorusGeometry(id==="jeep"?.28:.34,.11,8,16),rubber);wheel.position.set(x,.55,z);wheel.rotation.y=Math.PI/2;parts.push(wheel);
+    let wheel=mesh(g,new THREE.TorusGeometry(id==="jeep"?.28:.34,.11,8,16),rubber);wheel.position.set(x,.55,z);wheel.rotation.y=Math.PI/2;wheel.userData.motionWheel=true;parts.push(wheel);
     let hub=mesh(g,new THREE.CylinderGeometry(.12,.12,.08,12),metal);hub.rotation.z=Math.PI/2;hub.position.set(x+side*.05,.55,z);parts.push(hub);
     tube(g,vec(x-side*.06,.9,z),vec(x-side*.06,.55,z),.035,metal);
    }
