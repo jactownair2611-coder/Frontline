@@ -980,16 +980,8 @@ function addShipDetail(g,id,p,detail,glass){
  let metal=mat(0xb1b9ad,.42,.55),dark=mat(0x25312d,.72,.22),deck=mat(0x79847a,.75,.2);
  // Hull portholes and bilge detailing.
  if(id!=="submarine")for(let side of [-1,1])for(let i=0;i<7;i++){let z=-p.length*.31+i*p.length*.1,w=mesh(g,new THREE.TorusGeometry(.16,.035,7,16),metal);w.position.set(side*p.span*.405,1.28,z);w.rotation.y=Math.PI/2;let pane=mesh(g,new THREE.CircleGeometry(.12,12),glass);pane.position.set(side*(p.span*.405+.01),1.28,z);pane.rotation.y=Math.PI/2}
- // Navigation bridge windows, railings and aerial / weather instruments.
- for(let side of [-1,1]){
-  for(let i=0;i<4;i++){let w=mesh(g,new THREE.BoxGeometry(.045,.34,.72),glass);w.position.set(p.span*.2+side*.0,4.1,-p.length*.17+i*.92)}
-  addNavLamp(g,vec(side*p.span*.46,3.1,-p.length*.32),side<0?0xff645f:0x65e5a0);
-  let boat=mesh(g,new THREE.BoxGeometry(1.45,.55,2.5),mat(0xb8a77b,.78,.12));boat.position.set(side*p.span*.34,2.45,p.length*.16);
-  let cover=mesh(g,new THREE.BoxGeometry(1.25,.35,2.12),mat(0xd0c9aa,.6,.12));cover.position.set(side*p.span*.34,2.88,p.length*.16);
- }
- let mast=mesh(g,new THREE.CylinderGeometry(.12,.19,3.8,10),metal);mast.position.set(p.span*.2,10,-p.length*.17);
- for(let y of [9.3,10.2,11]){let cross=mesh(g,new THREE.BoxGeometry(2.2,.075,.08),metal);cross.position.set(p.span*.2,y,-p.length*.17)}
- let radome=mesh(g,new THREE.SphereGeometry(.62,16,12),mat(0xc1c7b8,.62,.18));radome.position.set(p.span*.2,12,-p.length*.17);
+ // Bridge-edge navigation lights are separate from the model-specific superstructure.
+ for(let side of [-1,1])addNavLamp(g,vec(side*p.span*.46,3.1,-p.length*.32),side<0?0xff645f:0x65e5a0);
  // Flight-deck lighting and approach-edge markings on carriers.
  if(id==="carrier"||id==="amphib"){for(let side of [-1,1])for(let z=-p.length*.3;z<p.length*.35;z+=p.length*.12){let lamp=mesh(g,new THREE.BoxGeometry(.18,.09,.18),mat(0x91d3c2,.25,.15));lamp.position.set(side*p.span*.405,2.23,z);lamp.material.emissive.setHex(0x244f45)}}
 }
