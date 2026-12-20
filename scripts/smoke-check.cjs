@@ -110,3 +110,9 @@ if (errors.length) {
 console.log("\nFRONTLINE STATIC SMOKE CHECK PASSED");
 console.log("Checked " + checkedScripts + " local/inline JavaScript sources and " + requiredIds.length + " critical HTML IDs.");
 console.log("Note: this is a static check; it does not replace in-browser mission or performance testing.");
+
+if (!html.includes("mission=\"carrier\"")) fail("Missing carrier/cockpit feature: mission=\"carrier\"");
+if (!html.includes("FRONTLINE_CARRIER_OPS?.initialize")) fail("Missing carrier/cockpit feature: FRONTLINE_CARRIER_OPS?.initialize");
+if (!html.includes("userData.foldPanels")) fail("Missing carrier/cockpit feature: userData.foldPanels");
+if (!html.includes("function updatePhysicalCockpitSwitches()")) fail("Missing carrier/cockpit feature: function updatePhysicalCockpitSwitches()");
+if (!html.includes("cockpitUI")) fail("Missing carrier/cockpit feature: cockpitUI");
