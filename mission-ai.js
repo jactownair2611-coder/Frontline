@@ -60,6 +60,20 @@ function update(ctx){
   if(!Number.isFinite(ai.phase))ai.phase=i*1.9;
   if(!ai.state)ai.state="PLANNING";
   ai.phase+=dt;
+  // Mission director: spread friendly units across unclaimed objectives and re-task them when a sector is secured.
+  if(usable.length){
+   const assigned=agents.filter((other,j)=>j!==i&&other.ai&&other.ai.taskIndex!==undefined&&other.ai.state!=="RETURN");
+   const current=usable[ai.taskIndex%usable.length];
+   if(!current||current.done){
+    const candidates=usable.map((o,index)=>{
+     const owners=assigned.filter(other=>other.ai.taskIndex===index).length;
+     const distance=root.position.distanceTo(o.pos);
+     const strategic=(o.progress||0)*18+(o.done?10000:0);
+     return {index,score:owners*65+distance+strategic};
+    }).filter(x=>!usable[x.index].done).sort((a,b)=>a.score-b.score);
+    if(candidates.length){ai.taskIndex=candidates[0].index;ai.state="REPLANNING";ai.stationClock=0}
+   }
+  }
   const kind=root.userData.kind||u.type;
   const air=kind==="air"||kind==="heli"||kind==="drone";
   const heli=kind==="heli"||kind==="drone";
