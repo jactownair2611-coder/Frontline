@@ -133,3 +133,12 @@ Browser playtesting is still required for deck alignment, suspension tuning, and
 ### Geometry and suspension refinement
 
 The shared wing generator now uses eight spanwise stations and a seven-point cambered airfoil perimeter per station, closing the leading-edge loop instead of leaving a faceted open section. Ground suspension now samples the procedural terrain beneath each wheel/roller and drives a damped spring travel target from the local ground height, rather than relying only on a repeating bounce. Carrier deck taxi vehicles also animate their wheels.
+
+## Phase 1 stability and validation work
+
+- Rebuilding a sortie now disposes the previous world root's geometries, materials and textures instead of only detaching the old scene graph. This prevents repeated deployments from retaining avoidable GPU resources.
+- The large terrain mesh no longer renders its hidden underside or casts a shadow onto itself; the water surface does not participate in shadow passes.
+- Mission AI now checks for reassignment at a one-second interval and counts objective assignments in one pass, rather than rebuilding and sorting nested filtered arrays every simulation step.
+- Run `node scripts/smoke-check.cjs` to check local script references, JavaScript syntax, required deployment/HUD elements and duplicate static HTML IDs. GitHub Actions runs this check on pushes to `main` and on pull requests.
+
+**Validation boundary:** these automated checks are static. They do not prove that every mission can be completed, measure frame rate on a player's hardware, or replace interactive browser testing of aircraft, ships, vehicles, controls, carrier operations and objective progression.
