@@ -60,3 +60,7 @@ FRONTLINE is a fictional, non-graphic combined-operations game. It supports plat
 ## Development status
 
 The command menu and deployment flow have been repaired and now expose a visible play button. Main JavaScript, aircraft geometry, cockpit profiles and mission AI pass static syntax checks. The project still needs live browser playtesting and significant future work in aerodynamic fidelity, rotor dynamics, sensor simulation, environmental systems, authored 3D assets, campaign depth and more sophisticated multi-agent planning. It should currently be described as an early combined-platform game prototype, not a DCS-level simulator.
+
+## Master design document
+
+The complete product vision, architecture proposal, mission framework, system specifications, roadmap, and test/acceptance plan are in [docs/MASTER_DESIGN_DOCUMENT.md](./docs/MASTER_DESIGN_DOCUMENT.md).
