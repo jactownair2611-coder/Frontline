@@ -350,7 +350,11 @@ function drawScreen(o,title,lines,accent){let c=o.canvas,x=c.getContext("2d");x.
 function updateCockpit(){if(!camera.userData.panel)return;let s=camera.userData.panel.userData.screens;if(!s||!flight)return;let sp=Math.round(flight.speed),alt=Math.round(playerModel.position.y),hdg=(Math.round((flight.heading*180/Math.PI)+360)%360).toString().padStart(3,"0"),thr=Math.round(flight.throttle*100);drawScreen(s.left,"FLIGHT DATA",["SPD  "+sp+" SIM","ALT  "+Math.abs(alt)+" M","HDG  "+hdg+"°","THR  "+thr+" %","V/S  "+flight.vs.toFixed(1)],"#9dd5b1");drawScreen(s.right,"SYSTEMS",["GEAR "+(gearDown?"DOWN":"UP"),"FLAPS "+(flapsDown?"EXT":"RETR"),"FUEL  "+Math.round(flight.fuel)+" %","ENGINE "+Math.round(flight.engine*100)+" %","STRUCT "+Math.round(flight.condition)+" %"],"#9dc4df");drawScreen(s.mini,"NAV",["WP "+(objectives.filter(o=>!o.done).length),"WX "+(theatre.toUpperCase().slice(0,5))], "#d7c58f")}
 function buildWorld(){
  if(worldRoot)scene.remove(worldRoot);worldRoot=new THREE.Group();scene.add(worldRoot);bots=[];objectives=[];wingmen=[];effects=[];carrierModel=null;
- let map=MAPS[theatre];scene.background=new THREE.Color(map.sky);scene.fog=new THREE.Fog(map.sky,190,470);worldRoot.add(new THREE.HemisphereLight(0xe1e9e0,0x384339,1.25));let sun=new THREE.DirectionalLight(0xffecd0,1.7);sun.position.set(-90,150,75);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;worldRoot.add(sun);
+ let map=MAPS[theatre],wx=window.FRONTLINE_SIM?.environment?.()||{},tod=wx.timeOfDay||"Dawn",night=tod==="Night",dusk=tod==="Dusk",noon=tod==="Noon";
+ let sky=night?0x07131d:dusk?0x765c5a:noon?map.sky:0x9c9b87;
+ let fogFar=(wx.visibility??1)*280+115;scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,Math.max(90,fogFar*.38),fogFar);
+ worldRoot.add(new THREE.HemisphereLight(night?0x70869b:0xe1e9e0,night?0x111c25:0x384339,night?.58:dusk?.92:1.25));
+ let sun=new THREE.DirectionalLight(night?0x8aa6c5:dusk?0xffa76d:0xffecd0,night?.32:dusk?1.05:noon?1.85:1.45);sun.position.set(-90,150,75);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;worldRoot.add(sun);
  buildTerrain();
  if(mission==="carrier"&&profile.domain==="air")addCarrier();
  let startX=profile.domain==="ground"?-65:0,startZ=theatre==="coast"||theatre==="islands"?83:45,y=profile.alt||0;
