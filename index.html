@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101b18">
-<title>FRONTLINE — Training Grounds</title>
+<title>FRONTLINE — Combined Operations</title>
 <style>
 :root{--bg:#101814;--panel:#111e19eF;--line:#3b4c3e;--green:#9dbd83;--lime:#c2e59a;--amber:#e3bd78;--red:#ed827d;--muted:#a8b5a5}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d0b;color:#edf1e9;font-family:Inter,system-ui,Segoe UI,sans-serif}
@@ -61,40 +61,55 @@
 <div id="game">
  <canvas id="view"></canvas>
  <div id="top">
-  <div id="brand" class="panel"><b>FRONTLINE</b><small>TACTICAL SIMULATION DIVISION</small></div>
+  <div id="brand" class="panel"><b>FRONTLINE</b><small>GLOBAL OPERATIONS COMMAND</small></div>
   <div id="status">
    <div class="stat panel"><small>MISSION TIME</small><strong id="time">04:00</strong></div>
    <div class="stat panel"><small>TEAM SCORE</small><strong id="score">000</strong></div>
    <div class="stat panel"><small>RANK</small><strong id="rank">RECRUIT</strong></div>
   </div>
  </div>
- <div id="objective" class="panel"><h3>MISSION / GREENLINE</h3><p id="task">Secure the three signal beacons.</p><p class="muted" id="progress">Beacons held: 0 / 3</p><div id="beacons"><div class="beacon" id="beacon-A">A</div><div class="beacon" id="beacon-B">B</div><div class="beacon" id="beacon-C">C</div></div></div>
- <div id="feed" class="panel"><div class="feedline">SIMULATION LINK ESTABLISHED</div><div class="feedline">TRAINING DRONES ACTIVE</div></div>
+ <div id="objective" class="panel"><h3>OPERATION / COMMAND OBJECTIVES</h3><p id="task">Secure the three signal beacons.</p><p class="muted" id="progress">Beacons held: 0 / 3</p><div id="beacons"><div class="beacon" id="beacon-A">A</div><div class="beacon" id="beacon-B">B</div><div class="beacon" id="beacon-C">C</div></div></div>
+ <div id="feed" class="panel"><div class="feedline">COMMAND NETWORK ONLINE</div><div class="feedline">FRIENDLY SUPPORT NETWORK STANDBY</div></div>
  <div id="crosshair"><i></i></div><div id="interact"></div><div id="damage"></div>
  <div id="bottom">
   <div id="playercard" class="panel"><div class="label">OPERATOR / SHIELD INTEGRITY</div><div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:3px"><strong id="shield">100%</strong><span class="label" id="condition">STABLE</span></div><div id="shieldline"><div id="shieldfill"></div></div></div>
   <canvas id="radar" class="panel" width="126" height="126"></canvas>
-  <div id="weapon" class="panel"><b>TRAINING PULSE EMITTER</b><small>NON-LETHAL SIMULATION DEVICE · INFINITE CHARGE</small></div>
+  <div id="weapon" class="panel"><b>MISSION SUPPORT CONFIGURATION</b><small>VISUAL / NAVIGATION / LOGISTICS FITTINGS</small></div>
  </div>
- <div id="pauseTag" class="panel">SIMULATION PAUSED</div><div id="toast" class="panel"></div>
+ <div id="pauseTag" class="panel">OPERATIONS PAUSED</div><div id="toast" class="panel"></div>
  <div id="menu"><div class="box">
-  <div class="kicker">TACTICAL SIMULATION DIVISION / TRAINING ENVIRONMENT 07</div>
+  <div class="kicker">FRONTLINE COMMAND / GLOBAL OPERATIONS</div>
   <div class="title">FRONTLINE</div>
-  <div class="subtitle">A first-person, single-player training simulation. Enter a fictional exercise ground, secure the signal beacons and disable autonomous training drones. No real-world weapons or live combatants are depicted.</div>
+  <div class="subtitle">A fictional combined-platform campaign. Fly aircraft, operate ships and submarines, command ground units, launch from carrier decks and coordinate multi-domain operations across large theatres.</div>
   <div class="divider"></div>
   <div class="missions">
-   <div class="mission"><b>01 / SECURE</b><small>Capture all three signal beacons before the exercise ends.</small></div>
-   <div class="mission"><b>02 / IDENTIFY</b><small>Spot and disable hostile training drones using the pulse emitter.</small></div>
-   <div class="mission"><b>03 / EXTRACT</b><small>Complete the exercise with your shield integrity intact.</small></div>
+   <div class="mission"><b>01 / AIR OPERATIONS</b><small>Fly aircraft, manage flight systems, coordinate formations and control airspace objectives.</small></div>
+   <div class="mission"><b>02 / FLEET OPERATIONS</b><small>Navigate task groups, operate from carriers and secure maritime control zones.</small></div>
+   <div class="mission"><b>03 / LAND OPERATIONS</b><small>Move ground units, coordinate logistics and capture strategic locations.</small></div>
   </div>
   <div class="deployment">
-   <div class="deployhead"><b>MISSION PLANNER / VEHICLE HANGAR</b><small>Select a platform, theatre, mission and support package.</small></div>
+   <div class="deployhead"><b>HANGAR & FLEET DOCK / OPERATION PLANNER</b><small>Choose your platform, theatre, operation, visual livery and support configuration.</small></div>
    <div class="deploygrid">
     <label>VEHICLE PLATFORM<select id="vehicleSelect"><option value="fighter">Vesper F-9 Multirole Fighter</option><option value="interceptor">Rook Interceptor</option><option value="bomber">Aster Long-Range Bomber</option><option value="transport">Atlas Tactical Transport</option><option value="helicopter">Kestrel Utility Helicopter</option><option value="scoutheli">Mako Scout Helicopter</option><option value="uav">Lynx Reconnaissance UAV</option><option value="frigate">Sentinel Patrol Frigate</option><option value="destroyer">Crown Fleet Destroyer</option><option value="cruiser">Resolute Command Cruiser</option><option value="carrier">Meridian Aircraft Carrier</option><option value="submarine">Abyss Deep-Ocean Submarine</option><option value="tank">Mammoth Tracked Support Vehicle</option><option value="apc">Badger Armoured Carrier</option><option value="recon">Scout Reconnaissance Vehicle</option><option value="trainer">Peregrine Advanced Trainer</option><option value="strike">Cinder Tactical Support Aircraft</option><option value="patrol">Mariner Maritime Patrol Aircraft</option><option value="tanker">Longreach Aerial Refueller</option><option value="awacs">Beacon Airborne Command Aircraft</option><option value="heavyheli">Titan Heavy-Lift Helicopter</option><option value="rescueheli">Osprey Search-and-Rescue Helicopter</option><option value="tiltrotor">Swift Tilt-Rotor Transport</option><option value="loiteruav">Whisper Long-Endurance UAV</option><option value="quadUav">Kite Survey Drone</option><option value="stealthuav">Shade Low-Visibility Survey UAV</option><option value="amphib">Harbour Amphibious Ship</option><option value="supplyship">Wayfarer Fleet Support Ship</option><option value="corvette">Arrow Coastal Corvette</option><option value="patrolboat">Seaguard Patrol Craft</option><option value="researchship">Pelagic Research Vessel</option><option value="oiler">Endurance Replenishment Ship</option><option value="icebreaker">Polestar Icebreaker</option><option value="ifv">Badger IFV</option><option value="howitzer">Morrow Engineering Carrier</option><option value="truck">Atlas Logistics Truck</option><option value="engineering">Bridgeway Combat Engineer Vehicle</option><option value="radar">Sentinel Mobile Sensor Vehicle</option><option value="recovery">Towline Recovery Vehicle</option><option value="ambulance">Fieldcare Medical Vehicle</option><option value="jeep">Trail Scout Utility Vehicle</option><option value="samtruck">Horizon Air-Safety Support Vehicle</option><option value="mobilehq">Command Post Vehicle</option></select></label>
     <label>THEATRE<select id="mapSelect"><option value="coast">North Reach / Coast</option><option value="alpine">Grey Peak / Alpine valley</option><option value="desert">Red Basin / Desert</option><option value="arctic">White Meridian / Arctic</option><option value="islands">Pelagic Chain / Ocean</option></select></label>
-    <label>MISSION<select id="missionSelect"><option value="patrol">Patrol</option><option value="recon">Long-range reconnaissance</option><option value="escort">Friendly convoy escort</option><option value="rescue">Search & rescue</option><option value="carrier">Carrier operations</option><option value="ground">Ground mobility</option><option value="naval">Fleet navigation</option><option value="drone">Contested drone exercise</option></select></label>
-    <label>SUPPORT PACKAGE<select id="equipmentSelect"><option value="sensor">Mapping & sensor suite</option><option value="rescue">Search & rescue kit</option><option value="relay">Communications relay</option><option value="range">Extended-range fuel</option><option value="training">Training evaluation pod</option><option value="cargo">Cargo & logistics</option><option value="weather">Weather sampling pod</option><option value="camera">Optical observation pod</option><option value="medical">Medical support module</option><option value="buoy">Maritime survey buoy</option></select></label>
-     <label>LIVERY<select id="liverySelect"><option value="olive">Field olive</option><option value="navy">Naval blue</option><option valu<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <label>OPERATION<select id="missionSelect"><option value="patrol">Airspace control operation</option><option value="recon">Strategic reconnaissance</option><option value="escort">Convoy protection operation</option><option value="rescue">Search & rescue operation</option><option value="carrier">Carrier launch and recovery</option><option value="ground">Territory and logistics operation</option><option value="naval">Fleet control operation</option><option value="drone">Autonomous systems operation</option></select></label>
+    <label>SUPPORT CONFIGURATION<select id="equipmentSelect"><option value="sensor">Navigation & mapping suite</option><option value="rescue">Search & rescue kit</option><option value="relay">Communications relay</option><option value="range">Extended-range fuel</option><option value="training">Mission evaluation pod</option><option value="cargo">Cargo & logistics</option><option value="weather">Weather sampling pod</option><option value="camera">Optical observation pod</option><option value="medical">Medical support module</option><option value="buoy">Maritime survey buoy</option></select></label>
+    <label>LIVERY<select id="liverySelect"><option value="olive">Field olive</option><option value="navy">Naval blue</option><option value="desert">Desert sand</option><option value="arctic">Arctic white</option><option value="stealth">Graphite</option></select></label>
+   </div>
+   <div id="vehicleBrief" class="vehiclebrief">Select a platform to view its configuration.</div>
+  </div>
+  <div class="controls">
+   <div class="control"><b>W / S</b> Pitch / surface throttle</div><div class="control"><b>A / D</b> Roll / steering</div>
+   <div class="control"><b>Q / E</b> Yaw / rudder</div><div class="control"><b>SHIFT / CTRL</b> Throttle</div>
+   <div class="control"><b>R / F</b> Collective / depth</div><div class="control"><b>V</b> Cockpit / chase view</div>
+   <div class="control"><b>F2</b> Release mouse for cockpit controls</div><div class="control"><b>G / B</b> Gear / high-lift or auxiliary mode</div>
+   <div class="control"><b>ESC</b> Pause / resume</div>
+  </div>
+  <div class="actions"><button id="start" class="btn primary">▶ PLAY FRONTLINE</button><button id="resetProgress" class="btn secondary">RESET CAMPAIGN</button></div>
+  <div class="hint">Single-player browser simulation · fictional world and platforms · campaign progress is saved locally. Vehicle equipment is visual/support configuration; operational weapons and real-world targeting are not simulated.</div>
+ </div></div>
+ <div id="result" class="hidden"><div class="box"><div class="kicker">FRONTLINE COMMAND / MISSION DEBRIEF</div><div class="title" id="resultTitle">OPERATION COMPLETE</div><div class="subtitle" id="resultText"></div><div class="divider"></div><div class="missions"><div class="mission"><b>OBJECTIVES</b><small id="resultBeacons">0 / 3</small></div><div class="mission"><b>AI CONTACTS</b><small id="resultDrones">0</small></div><div class="mission"><b>PLATFORM CONDITION</b><small id="resultShield">100%</small></div></div><div class="actions"><button id="again" class="btn primary">PLAY AGAIN</button><button id="backMenu" class="btn secondary">RETURN TO COMMAND</button></div></div></div>
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="./aircraft-library.js"></script>
 <script src="./cockpit-suites.js"></script>
 <script src="./flight-dynamics.js"></script>
