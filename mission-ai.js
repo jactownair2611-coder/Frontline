@@ -4,6 +4,45 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const damp=(a,b,k,dt)=>b+(a-b)*Math.exp(-k*dt);
 function angleDelta(a,b){return ((b-a+Math.PI*3)%(Math.PI*2))-Math.PI}
 function rotate(v,a){const c=Math.cos(a),s=Math.sin(a);return{x:v.x*c-v.z*s,z:v.x*s+v.z*c}}
+function findGroundRoute(start,goal,terrainAt){
+ const step=18,min=-198,count=23;
+ const cell=p=>({x:clamp(Math.round((p.x-min)/step),0,count-1),z:clamp(Math.round((p.z-min)/step),0,count-1)});
+ const world=(c)=>({x:min+c.x*step,z:min+c.z*step});
+ const startCell=cell(start);let goalCell=cell(goal);
+ const goalWorld=world(goalCell);
+ if(terrainAt(goalWorld.x,goalWorld.z)<-1){
+  let best=null,bestD=1e9;
+  for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++){
+   const c={x:clamp(goalCell.x+dx,0,count-1),z:clamp(goalCell.z+dz,0,count-1)},p=world(c);
+   if(terrainAt(p.x,p.z)>=0){const d=dx*dx+dz*dz;if(d<bestD){bestD=d;best=c}}
+  }
+  if(best)goalCell=best;
+ }
+ const startKey=startCell.x+","+startCell.z,goalKey=goalCell.x+","+goalCell.z;
+ const open=[{cell:startCell,g:0,f:0}],came=new Map(),cost=new Map([[startKey,0]]),closed=new Set();
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+ let found=false,iterations=0;
+ const heuristic=(a)=>Math.hypot(a.x-goalCell.x,a.z-goalCell.z);
+ while(open.length&&iterations++<650){
+  open.sort((a,b)=>a.f-b.f);const cur=open.shift(),key=cur.cell.x+","+cur.cell.z;
+  if(closed.has(key))continue;closed.add(key);
+  if(key===goalKey){found=true;break}
+  const cp=world(cur.cell),ch=terrainAt(cp.x,cp.z);
+  for(const [dx,dz] of dirs){
+   const next={x:cur.cell.x+dx,z:cur.cell.z+dz};if(next.x<0||next.z<0||next.x>=count||next.z>=count)continue;
+   const np=world(next),nh=terrainAt(np.x,np.z);if(nh<-.8)continue;
+   const slope=Math.abs(nh-ch),distance=dx&&dz?1.414:1;
+   const terrainPenalty=Math.max(0,nh-18)*.055+slope*.16;
+   const ng=cur.g+distance*(1+terrainPenalty),nk=next.x+","+next.z;
+   if(ng>=(cost.get(nk)??Infinity))continue;
+   cost.set(nk,ng);came.set(nk,key);open.push({cell:next,g:ng,f:ng+heuristic(next)});
+  }
+ }
+ if(!found)return [];
+ const keys=[goalKey];let cursor=goalKey;
+ while(cursor!==startKey&&came.has(cursor)){cursor=came.get(cursor);keys.push(cursor)}
+ keys.reverse();return keys.slice(1).map(k=>{const [x,z]=k.split(",").map(Number),p=world({x,z});return new THREE.Vector3(p.x,terrainAt(p.x,p.z)+.25,p.z)});
+}
 function update(ctx){
  const {THREE,agents,player,playerHeading,playerSpeed,objectives,mission,elapsed,dt,vehicles,terrainAt,onReport}=ctx;
  if(!agents||!player)return;
@@ -81,6 +120,15 @@ function update(ctx){
   }else if(sea){
    target.y=kind==="sub"?-8:1.8;
   }
+  // Ground convoys use cached A* terrain routing to avoid water and steep ridges.
+  if(ground&&!holdMode){
+   const step=18,cell=x=>Math.floor((x+198)/step),goalKey=cell(target.x)+":"+cell(target.z);
+   if(!ai.route||ai.routeGoalKey!==goalKey){
+    ai.route=findGroundRoute(root.position,target,terrainAt);ai.routeIndex=0;ai.routeGoalKey=goalKey;
+   }
+   while(ai.route&&ai.routeIndex<ai.route.length&&root.position.distanceTo(ai.route[ai.routeIndex])<11)ai.routeIndex++;
+   if(ai.route&&ai.routeIndex<ai.route.length)target.copy(ai.route[ai.routeIndex]);
+  }
   // Local collision avoidance: predict nearby occupied space and bias the commanded path.
   let avoid=new THREE.Vector3();
   agents.forEach((other,j)=>{
@@ -112,6 +160,7 @@ function update(ctx){
    root.rotation.y=current+clamp(headingError,-maxTurn,maxTurn);
    const bank=clamp(-headingError*.62,-.48,.48);
    root.rotation.z=damp(root.rotation.z||0,bank,1.6,dt);
+   if(root.userData.wings){const wingFlex=clamp((1/Math.max(.35,Math.cos(root.rotation.z))-1)*.018,-.01,.045);root.userData.wings.forEach(w=>{w.rotation.z=w.userData.side*wingFlex})}
    const verticalError=target.y-root.position.y;
    ai.vs=damp(ai.vs||0,clamp(verticalError*.22,-(heli?6:9),heli?6:9),.8,dt);
    ai.speed=damp(ai.speed||0,targetSpeed,close?1.8:1.0,dt);
