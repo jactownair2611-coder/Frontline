@@ -669,7 +669,7 @@ function addSupport(){wingmen=[];let d=profile.domain;if(["air","heli","drone"].
 function buildCockpit(){
  if(camera.userData.panel){camera.remove(camera.userData.panel)}
  let suite=window.FRONTLINE_COCKPIT_SUITES?.get(selected)||{name:"GENERAL FLIGHT DECK",layout:"standard",control:"yoke",hud:false,gauges:3,screens:{left:[-.5,.15,.45,.29],right:[.35,.15,.42,.29],mini:[-.05,-.15,.34,.18]},display:{},buttons:[]};
- let panel=new THREE.Group();camera.add(panel);panel.position.set(0,-.66,-.98);panel.scale.setScalar(.78);camera.userData.panel=panel;panel.userData.suite=suite;
+ let panel=new THREE.Group();camera.add(panel);panel.position.set(0,-.57,-.88);panel.scale.setScalar(.9);camera.userData.panel=panel;panel.userData.suite=suite;
  let dash=mesh(panel,new THREE.BoxGeometry(1.78,.38,.42),mat(0x202d2a,.48,.42));dash.position.set(0,-.045,-.1);
  let hood=mesh(panel,new THREE.BoxGeometry(1.78,.12,.4),mat(0x34423a,.65,.25));hood.position.set(0,.14,-.12);
  function screen(x,y,w,h,label){
@@ -722,6 +722,18 @@ function buildCockpit(){
  let overhead=mesh(panel,new THREE.BoxGeometry(.92,.14,.38),dark);overhead.position.set(0,.41,-.26);
  for(let i=0;i<8;i++){let sw=mesh(panel,new THREE.CylinderGeometry(.018,.018,.055,8),i%2?metal:mat(0x9fbd79,.4,.25));sw.position.set(-.39+(i%4)*.26,.42+(Math.floor(i/4)*.05),-.02)}
  for(let side of [-1,1]){let col=mesh(panel,new THREE.BoxGeometry(.13,.62,.5),mat(0x28362e));col.position.set(side*.96,-.08,-.05);let rail=mesh(panel,new THREE.BoxGeometry(.035,.68,.56),metal);rail.position.set(side*1.015,-.08,-.05)}
+ // Clickable physical cockpit switches replace the old floating HTML control panel.
+ const commands=["BATTERY","FUEL","HYD","ENGINE","PARK"],labels=["POWER","FUEL","HYD","START","BRAKE"],switches=[];
+ commands.forEach((command,i)=>{
+  const x=-.64+i*.32,base=mesh(panel,new THREE.BoxGeometry(.25,.105,.065),dark);base.position.set(x,-.205,.145);
+  const cap=mesh(panel,new THREE.BoxGeometry(.18,.07,.055),mat(0x60745b,.38,.34));cap.position.set(x,-.175,.19);
+  cap.userData.command=command;
+  const canvasLabel=document.createElement("canvas");canvasLabel.width=128;canvasLabel.height=48;
+  const cx=canvasLabel.getContext("2d");cx.fillStyle="#111a15";cx.fillRect(0,0,128,48);cx.fillStyle="#dce9ce";cx.font="bold 19px monospace";cx.textAlign="center";cx.textBaseline="middle";cx.fillText(labels[i],64,24);
+  const tex=new THREE.CanvasTexture(canvasLabel),plate=mesh(panel,new THREE.PlaneGeometry(.17,.045),new THREE.MeshBasicMaterial({map:tex,transparent:true}));plate.position.set(x,-.175,.221);
+  switches.push({command,cap});
+ });
+ panel.userData.switches=switches;
  ensureCockpitUI();
 }
 function drawScreen(o,title,lines,accent){let c=o.canvas,x=c.getContext("2d");x.fillStyle="#07110f";x.fillRect(0,0,c.width,c.height);x.strokeStyle="#3c644e";x.lineWidth=4;x.strokeRect(3,3,c.width-6,c.height-6);x.fillStyle=accent||"#9bdaa4";x.font="bold 26px monospace";x.fillText(title,18,38);x.strokeStyle="#355b48";x.beginPath();x.moveTo(15,52);x.lineTo(497,52);x.stroke();x.font="20px monospace";x.fillStyle="#cce5c8";lines.forEach((l,i)=>x.fillText(l,18,88+i*40));o.tex.needsUpdate=true}
@@ -1299,56 +1311,7 @@ function addGroundDetail(g,id,p,armor,dark,glass,detail){
  let tow=tube(g,vec(-.35,.55,p.length*.45),vec(.35,.55,p.length*.45),.055,metal);tow.userData.detail="recovery-hook";
 }
 function ensureCockpitUI(){
- let root=document.getElementById("game");if(!root)return;
- let panel=document.getElementById("cockpitUI");
- if(!panel){
-  panel=document.createElement("div");panel.id="cockpitUI";
-  panel.innerHTML=`
-   <div class="cp-head">
-    <div><b id="cpTitle">VEHICLE SYSTEMS</b><small id="cpSummary">COLD START / MANUAL OPERATION</small></div>
-    <div class="cp-head-right"><span id="cpAlert" class="warning">ENGINE OFF</span><button id="cpToggle" type="button">SYSTEMS [C]</button></div>
-   </div>
-   <section class="cp-startup">
-    <div class="cp-stage"><b id="cpStageTitle">COLD & DARK</b><span id="cpStage">POWER UP THE VEHICLE TO BEGIN</span></div>
-    <div class="cp-start-buttons">
-     <button data-cmd="BATTERY">1 · POWER</button>
-     <button data-cmd="FUEL">2 · FUEL</button>
-     <button data-cmd="HYD">3 · HYDRAULICS</button>
-     <button data-cmd="ENGINE">4 · ENGINE START</button>
-     <button data-cmd="PARK">PARK / ANCHOR</button>
-    </div>
-    <div id="cpFlow">Click the view and move your mouse to look around · F2 releases the cursor for controls.</div>
-   </section>
-   <section id="cpAdvanced" hidden>
-    <div class="cp-pages">
-     <button data-cmd="PAGE_PFD">PFD</button><button data-cmd="PAGE_NAV">NAV</button><button data-cmd="PAGE_ENG">ENGINE</button><button data-cmd="PAGE_SYS">SYSTEMS</button><button data-cmd="PAGE_FUEL">FUEL</button><button data-cmd="PAGE_CHECK">CHECKLIST</button>
-    </div>
-    <div class="cp-readout" id="cpReadout">PFD · READY</div>
-    <div class="cp-buttons">
-     <button data-cmd="AP">AP MASTER</button><button data-cmd="HDG">HDG HOLD</button><button data-cmd="ALT">ALT HOLD</button><button data-cmd="NAV">NAV TRACK</button>
-     <button data-cmd="HDG_DOWN">HDG −</button><button data-cmd="HDG_UP">HDG +</button><button data-cmd="ALT_DOWN">ALT −</button><button data-cmd="ALT_UP">ALT +</button>
-     <button data-cmd="GEAR">GEAR / BALLAST</button><button data-cmd="FLAPS">FLAPS / STABILIZER</button><button data-cmd="ICE">ANTI-ICE</button><button data-cmd="LIGHTS">LIGHTS</button>
-     <button data-cmd="ROTOR">ROTOR GOV</button><button data-cmd="TRIM_DOWN">TRIM −</button><button data-cmd="TRIM_UP">TRIM +</button><button data-cmd="COMMS">COMMS</button>
-     <button data-cmd="CHECK">RUN CHECK</button><button data-cmd="AI_HOLD">AI HOLD</button><button data-cmd="AI_REJOIN">AI REJOIN</button><button data-cmd="AI_RESCUE">AI RESCUE</button>
-     <button data-cmd="AI_ROUTE">AI ROUTE</button><button data-cmd="APU">APU</button><button data-cmd="PRESS">PRESSURIZATION</button><button data-cmd="SURVEY">SURVEY SENSOR</button>
-    </div>
-    <div class="cp-extra" id="cpExtra"></div>
-   </section>
-   <div class="cp-footer">W/S · PITCH OR THROTTLE &nbsp; A/D · ROLL OR STEER &nbsp; P · PARK / ANCHOR &nbsp; V · EXTERNAL VIEW &nbsp; ESC · PAUSE</div>`;
-  root.appendChild(panel);
- }
- let suite=window.FRONTLINE_COCKPIT_SUITES?.get(selected),extra=panel.querySelector("#cpExtra");
- if(extra&&suite)extra.innerHTML=(suite.buttons||[]).map(([cmd,label])=>"<button data-cmd='"+cmd+"'>"+label+"</button>").join("");
- if(!panel.dataset.bound){
-  panel.dataset.bound="1";
-  panel.addEventListener("click",e=>{
-   const toggle=e.target.closest("#cpToggle");
-   if(toggle){cockpitPanelExpanded=!cockpitPanelExpanded;syncCockpitUI();return}
-   const b=e.target.closest("button[data-cmd]");if(!b)return;
-   e.preventDefault();e.stopPropagation();cockpitCommand(b.dataset.cmd);
-  });
- }
- syncCockpitUI();
+ const old=document.getElementById("cockpitUI");if(old)old.remove();
 }
 function toggleGear(){
  if(!flight)return;
@@ -1423,9 +1386,15 @@ function cockpitCommand(cmd){
   case "AI_ROUTE":wingmen.forEach(u=>{u.ai=u.ai||{};u.ai.command="MISSION";u.ai.state="PLANNING";u.ai.lastSectorChange=elapsed});addFeed("AI COMMAND · RESUME ASSIGNED MISSION ROUTES");break;
   case "CHECK":avionics.page="CHECK";addFeed("SYSTEM CHECK · POWER "+(flight.electrical?"OK":"OFF")+" · HYD "+(avionics.hydraulic?"OK":"LOW")+" · FUEL "+(flight.fuel>8?"OK":"LOW")+" · ENGINE "+(flight.engineRunning?"RUN":"STOP"));break;
  }
- syncCockpitUI();updateCockpit();
+ syncCockpitUI();updateCockpit();updatePhysicalCockpitSwitches();
+}
+function updatePhysicalCockpitSwitches(){
+ const switches=camera.userData.panel?.userData.switches||[];
+ const active={BATTERY:!!avionics.battery,FUEL:!!avionics.fuelPump,HYD:!!avionics.hydraulic,ENGINE:!!flight?.engineRunning,PARK:!!flight?.parkingBrake};
+ switches.forEach(({command,cap})=>{cap.material.color.setHex(active[command]?0x91b978:0x53645a);cap.material.emissive.setHex(active[command]?0x294a24:0x101713);cap.material.emissiveIntensity=active[command]?.7:.15});
 }
 function syncCockpitUI(){
+ updatePhysicalCockpitSwitches();
  let p=document.getElementById("cockpitUI");if(!p)return;
  let visible=running&&!paused&&mode==="cockpit";p.style.display=visible?"block":"none";
  p.classList.toggle("expanded",cockpitPanelExpanded);
@@ -1638,7 +1607,16 @@ function init(){if(!window.THREE){$("task").textContent="Three.js did not load. 
  addEventListener("resize",()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
  document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===canvas;if(!locked&&running&&!paused&&mode!=="cockpit")pause(true)});
  document.addEventListener("mousemove",e=>{if(!locked||paused)return;yaw-=e.movementX*.0022;pitch=clamp(pitch-e.movementY*.0022,-1.2,1.2)});
- canvas.addEventListener("click",()=>{if(!running)return;if(paused){pause(false);return}if(!locked){canvas.requestPointerLock?.();return}tagDrone()});
+ canvas.addEventListener("click",e=>{
+ if(!running)return;if(paused){pause(false);return}
+ if(mode==="cockpit"&&!locked&&camera.userData.panel?.userData.switches?.length){
+  const rect=canvas.getBoundingClientRect(),mouse=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height)*2+1);
+  raycaster.setFromCamera(mouse,camera);
+  const hits=raycaster.intersectObjects(camera.userData.panel.userData.switches.map(x=>x.cap),false);
+  if(hits.length){cockpitCommand(hits[0].object.userData.command);return}
+ }
+ if(!locked){canvas.requestPointerLock?.();return}tagDrone();
+});
  document.addEventListener("keydown",e=>{
   if(e.repeat)return;
   keys[e.code]=true;
