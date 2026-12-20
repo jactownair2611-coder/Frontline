@@ -62,16 +62,23 @@ function update(ctx){
   ai.phase+=dt;
   // Mission director: spread friendly units across unclaimed objectives and re-task them when a sector is secured.
   if(usable.length){
-   const assigned=agents.filter((other,j)=>j!==i&&other.ai&&other.ai.taskIndex!==undefined&&other.ai.state!=="RETURN");
    const current=usable[ai.taskIndex%usable.length];
-   if(!current||current.done){
-    const candidates=usable.map((o,index)=>{
-     const owners=assigned.filter(other=>other.ai.taskIndex===index).length;
-     const distance=root.position.distanceTo(o.pos);
-     const strategic=(o.progress||0)*18+(o.done?10000:0);
-     return {index,score:owners*65+distance+strategic};
-    }).filter(x=>!usable[x.index].done).sort((a,b)=>a.score-b.score);
-    if(candidates.length){ai.taskIndex=candidates[0].index;ai.state="REPLANNING";ai.stationClock=0}
+   if((!current||current.done)&&elapsed-(ai.lastTaskCheck??-Infinity)>=1){
+    ai.lastTaskCheck=elapsed;
+    const ownerCounts=new Array(usable.length).fill(0);
+    for(let j=0;j<agents.length;j++){
+     if(j===i)continue;
+     const otherAI=agents[j].ai,index=otherAI?.taskIndex;
+     if(Number.isInteger(index)&&index>=0&&index<ownerCounts.length&&otherAI.state!=="RETURN")ownerCounts[index]++;
+    }
+    let bestIndex=-1,bestScore=Infinity;
+    for(let index=0;index<usable.length;index++){
+     const candidate=usable[index];if(candidate.done)continue;
+     const distance=root.position.distanceTo(candidate.pos);
+     const score=ownerCounts[index]*65+distance+(candidate.progress||0)*18;
+     if(score<bestScore){bestScore=score;bestIndex=index}
+    }
+    if(bestIndex>=0&&bestIndex!==ai.taskIndex){ai.taskIndex=bestIndex;ai.state="REPLANNING";ai.stationClock=0}
    }
   }
   const kind=root.userData.kind||u.type;
