@@ -694,7 +694,7 @@ function buildWorld(){
  let startX=0,startZ=0,startY=0,heading=0;
  if(profile.domain==="air"){
   if(carrierAir){startX=0;startZ=-35;startY=5;heading=0}
-  else if(theatre==="islands"){startX=-5;startZ=88;startY=heightAt(startX,startZ)+2.45;heading=0}
+  else if(theatre==="islands"){startX=-65;startZ=32;startY=heightAt(startX,startZ)+2.45;heading=0}
   else{startX=-78;startZ=58;startY=heightAt(startX,startZ)+2.45;heading=0}
  }else if(profile.domain==="heli"){
   startX=-60;startZ=14;startY=heightAt(startX,startZ)+1.8;heading=0;
@@ -716,7 +716,7 @@ function buildWorld(){
  launchOrigin=playerModel.position.clone();
  if(carrierAir)homeBase=carrierModel?carrierModel.localToWorld(vec(0,5,0)):playerModel.position.clone();
  else if(profile.domain==="air"){
-  const bx=theatre==="islands"?-5:-78,bz=theatre==="islands"?88:0;
+  const bx=theatre==="islands"?-65:-78,bz=0;
   homeBase=vec(bx,heightAt(bx,bz)+2.45,bz);
  }else homeBase=playerModel.position.clone();
  missionPhase="STARTUP";recoveryHold=0;
@@ -978,12 +978,12 @@ function animate(){
   simulationAccumulator=Math.min(.12,simulationAccumulator+frameDelta);
   const fixed=1/60;let steps=0;
   while(simulationAccumulator>=fixed&&steps<5&&!matchEnded){
-   elapsed+=fixed;timeLeft-=fixed;
+   elapsed+=fixed;if(missionPhase==="ACTIVE"||missionPhase==="RETURN")timeLeft-=fixed;
    updateFlight(fixed);window.FRONTLINE_VEHICLE_MOTION?.tick({dt:fixed,elapsed,player:playerModel,agents:bots.concat(wingmen),flight,carrier:carrierModel,terrainAt:heightAt});window.FRONTLINE_CARRIER_OPS?.tick({dt:fixed,carrier:carrierModel});updateDrones(fixed);updateFriendlies(fixed);updateObjectives(fixed);window.FRONTLINE_EXPANSION?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition,gLoad:flight?.gLoad});window.FRONTLINE_SIM?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition});
    simulationAccumulator-=fixed;steps++;
   }
   updateHUD();updateAvionicsHUD();updateRadar();
-  if(timeLeft<=0&&!matchEnded)endMission(false);
+  if(timeLeft<=0&&(missionPhase==="ACTIVE"||missionPhase==="RETURN")&&!matchEnded)endMission(false);
  }else simulationAccumulator=0;
  if(renderer&&scene&&camera)renderer.render(scene,camera);
 }
