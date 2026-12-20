@@ -104,7 +104,7 @@
 .command-footer{display:flex;justify-content:space-between;gap:12px;padding:10px 2px 0;border-top:1px solid #2b3d31;font:7px ui-monospace,monospace;letter-spacing:.13em;color:#6f826e}
 @media(max-width:850px){#menu .command-shell{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px)}.command-grid{grid-template-columns:1fr;gap:12px}.hero-panel{padding:17px}.hero-panel .missions{grid-template-columns:repeat(3,minmax(0,1fr))!important}.hero-panel .mission{display:block!important;min-height:58px!important}.hero-panel .mission b{display:block!important;margin-bottom:4px}.hero-stats{margin-top:12px}}
 @media(max-width:560px){#menu{padding:8px!important;align-items:flex-start}.command-topbar{align-items:flex-start}.topbar-meta{max-width:130px;line-height:1.5;justify-content:flex-end;text-align:right;font-size:7px}.command-grid{padding-top:10px}.hero-panel{padding:14px}#menu .hero-panel .title{font-size:37px}.hero-panel .missions{grid-template-columns:1fr!important}.hero-panel .mission{display:flex!important;min-height:34px!important}.hero-panel .mission b{display:block!important;margin:0!important;flex-basis:88px!important}.hero-stats strong{font-size:17px}#menu .deploygrid{grid-template-columns:1fr 1fr;gap:8px}.quick-keys span{flex:1 1 42%}.command-footer{font-size:6px}}
-@media(max-height:720px) and (min-width:851px){#menu .command-shell{max-height:calc(100vh - 18px);padding-top:12px;padding-bottom:9px}.command-grid{padding:10px 0;gap:12px}.hero-panel{padding:13px}#menu .hero-panel .title{font-size:39px;margin:10px 0 8px}.hero-divider{margin:11px 0 9px}.hero-stats{margin-top:10px;padding-top:8px}.#menu .deployment{padding:9px}.#menu .deploygrid{gap:6px 8px;margin-top:8px}.#menu .deploygrid select{height:30px}.planner-quick{margin-top:8px}.#menu .actions{margin-top:8px}.command-footer{padding-top:7px}}
+@media(max-height:720px) and (min-width:851px){#menu .command-shell{max-height:calc(100vh - 18px);padding-top:12px;padding-bottom:9px}.command-grid{padding:10px 0;gap:12px}.hero-panel{padding:13px}#menu .hero-panel .title{font-size:39px;margin:10px 0 8px}.hero-divider{margin:11px 0 9px}.hero-stats{margin-top:10px;padding-top:8px}#menu .deployment{padding:9px}#menu .deploygrid{gap:6px 8px;margin-top:8px}#menu .deploygrid select{height:30px}.planner-quick{margin-top:8px}#menu .actions{margin-top:8px}.command-footer{padding-top:7px}}
 
 </style>
 </head>
@@ -290,7 +290,7 @@ function makePlane(id,parent){
  let primaryWings=[];[-1,1].forEach(side=>{let w=wing(g,side,span,wingSpec.root,wingSpec.tip,wingSpec.sweep,wingSpec.y,body);w.userData.primaryWing=true;w.userData.side=side;primaryWings.push(w)});
  let tail=shape.tail===false?null:(shape.tail||{span:3.2,root:2.4,tip:.8,sweep:1.1,y:1,z:0});
  if(tail)[-1,1].forEach(side=>{let t=wing(g,side,tail.span,tail.root,tail.tip,tail.sweep,tail.y,body);t.position.z=tail.z||0;t.userData.horizontalTail=true});
- if(!["fighter","interceptor","strike","stealthuav"].includes(id))fin(g,body);
+ if(!["fighter","interceptor","strike","uav","loiteruav","stealthuav"].includes(id))fin(g,body);
  let cp=shape.canopy||[0,large?2.2:1.55,large?-11:-3.3,large?.7:.52,large?.44:.31,large?1.7:1.4];
  canopy(g,vec(cp[0],cp[1],cp[2]),vec(cp[3],cp[4],cp[5]));
  const engineCount=shape.engineCount||(large?4:p.engines||2),engineY=shape.engineY??1.05,engineType=shape.engineType||"turbofan",fans=[];
