@@ -200,7 +200,7 @@ function makePlane(id,parent){
   let e=loft(g,[[-2,.26,.27,.22],[-1.6,.53,.49,.22],[1.6,.53,.49,.22],[2,.3,.31,.22]],edge,18);
   e.position.set(x,engineY,id==="uav"||id==="loiteruav"||id==="stealthuav"?3.4:1.05);
   let ring=mesh(g,new THREE.TorusGeometry(.39,.06,8,20),mat(0x9aa69a,.45,.55));ring.position.set(x,engineY,-1.98);
-  const fan=new THREE.Group();g.add(fan);fan.position.set(x,engineY,-1.84);let disk=mesh(fan,new THREE.CylinderGeometry(.32,.32,.055,20),edge);disk.rotation.x=Math.PI/2;for(let blade=0;blade<8;blade++){let a=blade*Math.PI/4,b=mesh(fan,new THREE.BoxGeometry(.055,.47,.045),mat(0x9da99c,.45,.5));b.position.set(Math.sin(a)*.17,Math.cos(a)*.17,0);b.rotation.z=-a}let spinner=mesh(fan,new THREE.ConeGeometry(.15,.34,14),metal);spinner.rotation.x=-Math.PI/2;spinner.position.z=-.17;fans.push(fan);
+  const fan=new THREE.Group();g.add(fan);fan.position.set(x,engineY,-1.84);let disk=mesh(fan,new THREE.CylinderGeometry(.32,.32,.055,20),edge);disk.rotation.x=Math.PI/2;for(let blade=0;blade<8;blade++){let a=blade*Math.PI/4,b=mesh(fan,new THREE.BoxGeometry(.055,.47,.045),mat(0x9da99c,.45,.5));b.position.set(Math.sin(a)*.17,Math.cos(a)*.17,0);b.rotation.z=-a}let spinner=mesh(fan,new THREE.ConeGeometry(.15,.34,14),edge);spinner.rotation.x=-Math.PI/2;spinner.position.z=-.17;fans.push(fan);
   tube(g,vec(x,engineY,.4),vec(x,wingSpec.y+.12,.9),.16,edge);
  }
  let gear=[];[-1,1].forEach(side=>{
