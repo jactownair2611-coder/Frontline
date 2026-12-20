@@ -12,7 +12,7 @@ function localPoint(carrier,x,y,z){return v3(x,y,z)}
 function wingFold(root,amount){(root.userData.foldPanels||[]).forEach(panel=>{const side=panel.userData.side||1;panel.rotation.z=side*amount*1.12})}
 function setGear(root,visible){(root.userData.gear||[]).forEach(g=>g.visible=visible)}
 function setTailhook(root,visible){if(root.userData.tailhookPivot)root.userData.tailhookPivot.rotation.x=visible?.42:0}
-function animateEngines(root,dt,power){(root.userData.fans||[]).forEach(f=>{f.rotation.z+=dt*(f.userData.rotationSpeed||22)*power})}
+function animateEngines(root,dt,power){(root.userData.fans||[]).forEach(f=>{const rotor=f.userData.rotorAssembly;if(rotor)rotor.rotation.z+=dt*(f.userData.rotationSpeed||22)*power})}
 function moveToward(root,target,dt,speed){
  const delta=target.clone().sub(root.position),distance=delta.length();if(distance<.001)return true;
  const direction=delta.multiplyScalar(1/distance),step=Math.min(distance,speed*dt);root.position.addScaledVector(direction,step);
@@ -79,10 +79,10 @@ function tickDeckAircraft({dt,carrier,aircraft,onEvent}){
    if(moveToward(root,target,dt,ai.pointIndex<2?17:11.5)){ai.pointIndex++;if(ai.pointIndex>=ai.approach.length)setState(ai,"ANGLED_DECK_LANDING","AUTONOMOUS FLIGHT · ANGLED-DECK TOUCHDOWN",onEvent)}
   }else if(ai.state==="ANGLED_DECK_LANDING"){
    animateEngines(root,dt,clamp(1-ai.stateTime*.42,.18,1));const target=localPoint(carrier,lane(0),deckY+.48,-1.5);
-   if(deckSlotFree(root,target,aircraft,7)&&moveToward(root,target,dt,7.2)){root.position.copy(target);root.rotation.y=0;root.rotation.x=0;setTailhook(root,false);traffic.recoveryOwner=null;setState(ai,"DECK_CLEAR","FLIGHT DECK · TOUCHDOWN COMPLETE, CLEARING LANDING AREA",onEvent)}
+   if(deckSlotFree(root,target,aircraft,7)&&moveToward(root,target,dt,7.2)){root.position.copy(target);root.rotation.y=Math.PI+Math.atan(.19);root.rotation.x=0;setTailhook(root,false);traffic.recoveryOwner=null;setState(ai,"DECK_CLEAR","FLIGHT DECK · TOUCHDOWN COMPLETE, CLEARING LANDING AREA",onEvent)}
   }else if(ai.state==="DECK_CLEAR"){
    animateEngines(root,dt,clamp(1-ai.stateTime*.5,.1,1));const target=localPoint(carrier,ai.parkX,deckY+.48,ai.parkZ);
-   if(deckSlotFree(root,target,aircraft,8)&&moveToward(root,target,dt,4.8)){root.position.copy(target);root.rotation.y=0;setState(ai,"PARKED","FLIGHT DECK · AIRCRAFT PARKED AND FOLDING",onEvent)}
+   if(deckSlotFree(root,target,aircraft,8)&&moveToward(root,target,dt,4.8)){root.position.copy(target);root.rotation.y=Math.PI+Math.atan(.19);setState(ai,"PARKED","FLIGHT DECK · AIRCRAFT PARKED AND FOLDING",onEvent)}
   }else if(ai.state==="PARKED"){
    ai.enginePower=Math.max(0,ai.enginePower-dt*.55);animateEngines(root,dt,ai.enginePower);wingFold(root,clamp(ai.stateTime/2.4,0,1));
    if(ai.stateTime>ai.turnaroundDelay&&traffic.launchOwner===null&&traffic.recoveryOwner===null){ai.cycles=(ai.cycles||0)+1;ai.pointIndex=0;setState(ai,"COLD_START","FLIGHT DECK · NEXT SORTIE CYCLE PREPARING",onEvent)}
