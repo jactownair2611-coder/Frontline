@@ -386,26 +386,100 @@ function makePlane(id,parent){
  g.userData.authored=window.FRONTLINE_AIRCRAFT_LIBRARY?.build?.(id,{THREE,g,p,body,edge,glass,mesh,mat,vec,tube,wing,canopy,loft})||null;
  return g;
 }
-function makeHeli(id,parent){let p=VEHICLES[id],g=new THREE.Group(),body=mat(PAINT[livery]||PAINT.olive,.6,.25),edge=mat(0x35423d,.5,.35),glass=new THREE.MeshPhysicalMaterial({color:0x83b7c3,metalness:.28,roughness:.12,transparent:true,opacity:.76,clearcoat:1}),rot=new THREE.Group(),tailRotor=new THREE.Group();parent.add(g);g.add(rot);g.add(tailRotor);
- loft(g,[[-6,.08,.1,1.3],[-5,.25,.24,1.3],[-3.2,.7,.73,1.3],[-1.4,1,.96,1.3],[1.4,.94,.85,1.3],[3,.56,.5,1.3],[4.8,.2,.2,1.45],[5.2,.1,.1,1.45]],body,20);canopy(g,vec(0,1.65,-2),vec(.83,.56,1.08));
- [-.5,0,.5].forEach(x=>{let f=mesh(g,new THREE.BoxGeometry(.035,.82,.06),edge);f.position.set(x,1.65,-2.06)});
- loft(g,[[3.6,.27,.25,1.5],[5,.2,.18,1.5],[8,.12,.1,1.5],[10,.05,.06,1.5]],body,14);fin(g,body);
- tube(g,vec(0,2,0),vec(0,3.5,0),.12,edge);mesh(rot,new THREE.CylinderGeometry(.4,.4,.22,18),edge).position.y=3.45;
- const rotorBladeSpan=p.span*.47;
- for(let i=0;i<4;i++){
-  const bladeMount=new THREE.Group();rot.add(bladeMount);bladeMount.rotation.y=i*Math.PI/2;
-  const blade=wing(bladeMount,1,rotorBladeSpan,1.18,.34,.12,3.48,body);
-  blade.userData.rotorBlade=true;
-  let tip=mesh(bladeMount,new THREE.BoxGeometry(.1,.045,.28),mat(0xc0b58f,.44,.38));tip.position.set(rotorBladeSpan*.91,3.49,.02);
+function makeHeli(id,parent){
+ let p=VEHICLES[id],g=new THREE.Group(),body=mat(PAINT[livery]||PAINT.olive,.6,.25),edge=mat(0x35423d,.5,.35),glass=new THREE.MeshPhysicalMaterial({color:0x83b7c3,metalness:.28,roughness:.12,transparent:true,opacity:.76,clearcoat:1});
+ const heavy=id==="heavyheli",scout=id==="scoutheli",rescue=id==="rescueheli",tilt=id==="tiltrotor";
+ const mainRotor=new THREE.Group(),tailRotor=new THREE.Group(),rotors=[],gear=[];
+ parent.add(g);
+ if(!tilt){g.add(mainRotor);g.add(tailRotor)}
+ const stations=heavy
+  ?[[-7.8,.12,.15,1.55],[-6.7,.58,.62,1.55],[-4.8,1.05,1.05,1.55],[-2,1.3,1.22,1.55],[1.6,1.35,1.2,1.55],[4.2,1.0,.95,1.55],[6.2,.42,.48,1.6],[6.8,.12,.15,1.6]]
+  :scout
+   ?[[-5.8,.06,.08,1.2],[-4.8,.32,.3,1.2],[-3.1,.62,.55,1.2],[-1,.72,.62,1.2],[1.5,.58,.5,1.2],[3.2,.35,.32,1.25],[4.9,.12,.14,1.3],[5.3,.05,.07,1.3]]
+   :rescue
+    ?[[-6.5,.08,.1,1.34],[-5.2,.4,.38,1.34],[-3.4,.84,.76,1.34],[-1.2,1.05,.92,1.34],[2.1,1.02,.9,1.34],[4.1,.74,.68,1.4],[5.7,.25,.26,1.45],[6.1,.07,.09,1.45]]
+    :tilt
+     ?[[-7.5,.08,.1,1.45],[-6.1,.48,.42,1.45],[-4.1,.82,.72,1.45],[-1.4,1.0,.85,1.45],[2.0,.96,.82,1.45],[4.7,.62,.55,1.45],[6.4,.2,.21,1.45],[6.9,.06,.08,1.45]]
+     :[[-6,.08,.1,1.3],[-5,.25,.24,1.3],[-3.2,.7,.73,1.3],[-1.4,1,.96,1.3],[1.4,.94,.85,1.3],[3,.56,.5,1.3],[4.8,.2,.2,1.45],[5.2,.1,.1,1.45]];
+ loft(g,stations,body,24);
+ if(scout){
+  canopy(g,vec(0,1.58,-2.12),vec(.72,.48,.96));
+  [-1,1].forEach(side=>{let pane=mesh(g,new THREE.BoxGeometry(.045,.52,.85),glass);pane.position.set(side*.66,1.5,-2.1)});
+ }else{
+  canopy(g,vec(0,heavy?1.88:1.65,-2),vec(heavy?.94:.83,heavy?.62:.56,heavy?1.35:1.08));
+  for(let x of [-.5,0,.5]){let frame=mesh(g,new THREE.BoxGeometry(.035,.82,.06),edge);frame.position.set(x,1.65,-2.06)}
  }
- tailRotor.position.set(.15,1.7,9.55);tailRotor.userData.spinAxis="x";
- for(let i=0;i<4;i++){
-  const a=i*Math.PI/2,b=mesh(tailRotor,new THREE.BoxGeometry(.1,1.06,.075),edge);
-  b.position.y=Math.cos(a)*.53;b.position.z=Math.sin(a)*.53;b.rotation.x=-a;
-  let tip=mesh(tailRotor,new THREE.BoxGeometry(.12,.18,.09),mat(0xc0b58f,.44,.38));tip.position.y=Math.cos(a)*.99;tip.position.z=Math.sin(a)*.99;tip.rotation.x=-a;
+ loft(g,heavy
+  ?[[4.8,.32,.3,1.7],[6,.27,.24,1.72],[8,.18,.16,1.72],[10,.07,.08,1.72]]
+  :[[3.6,.27,.25,1.5],[5,.2,.18,1.5],[8,.12,.1,1.5],[10,.05,.06,1.5]],body,16);
+ fin(g,body);
+ if(tilt){
+  [-1,1].forEach(side=>{
+   const wingPanel=wing(g,side,p.span*.5,2.6,1.1,.8,2.48,body);wingPanel.userData.primaryWing=true;
+   let nacelle=loft(g,[[-1.2,.32,.35,0],[-.75,.48,.48,0],[.7,.48,.48,0],[1.2,.3,.32,0]],edge,18);
+   nacelle.position.set(side*p.span*.46,2.44,.22);
+   const prop=new THREE.Group();g.add(prop);prop.position.set(side*p.span*.48,2.48,.12);prop.userData.rotationSpeed=30;
+   let cap=mesh(prop,new THREE.SphereGeometry(.24,14,10),mat(0xb5beb2,.35,.62));
+   for(let blade=0;blade<3;blade++){
+    let a=blade*Math.PI*2/3,b=mesh(prop,new THREE.BoxGeometry(.13,.075,p.span*.18),body);
+    b.position.set(Math.sin(a)*p.span*.09,0,Math.cos(a)*p.span*.09);b.rotation.y=a;
+   }
+   rotors.push(prop);
+  });
+  // Tilt-rotor aircraft use retractable tricycle landing gear instead of helicopter skids.
+  const addWheel=(x,z,r=.28)=>{
+   const unit=new THREE.Group();g.add(unit);gear.push(unit);
+   tube(unit,vec(x,.82,z-.22),vec(x,-.18,z),.075,edge);
+   const tire=mesh(unit,new THREE.TorusGeometry(r,r*.34,9,18),mat(0x171d1a,.94,.02));tire.position.set(x,-.22,z);tire.rotation.y=Math.PI/2;
+   const hub=mesh(unit,new THREE.CylinderGeometry(r*.48,r*.48,.07,14),mat(0xb9c1b6,.35,.7));hub.position.set(x,-.22,z);hub.rotation.z=Math.PI/2;
+  };
+  addWheel(-1.8,2.6);addWheel(1.8,2.6);addWheel(0,-3.7,.23);
+  for(let side of [-1,1]){
+   for(let n=0;n<3;n++){let window=mesh(g,new THREE.BoxGeometry(.05,.55,.82),glass);window.position.set(side*.84,1.55,-1.35+n*1.32)}
+  }
+ }else{
+  // Four or five tapered airfoil blades form the main rotor disc.
+  tube(g,vec(0,2,0),vec(0,3.55,0),.12,edge);
+  mesh(mainRotor,new THREE.CylinderGeometry(.42,.42,.24,18),edge).position.y=3.5;
+  const bladeCount=heavy?5:4,bladeSpan=p.span*.47,rootChord=heavy?1.42:scout?.82:1.15;
+  for(let i=0;i<bladeCount;i++){
+   const bladeMount=new THREE.Group();mainRotor.add(bladeMount);bladeMount.rotation.y=i*Math.PI*2/bladeCount;
+   wing(bladeMount,1,bladeSpan,rootChord,heavy?.42:.32,.12,3.53,body);
+   let tip=mesh(bladeMount,new THREE.BoxGeometry(.12,.045,.3),mat(0xc0b58f,.44,.38));tip.position.set(bladeSpan*.91,3.54,.02);
+  }
+  tailRotor.position.set(.15,1.7,9.55);tailRotor.userData.spinAxis="x";
+  for(let i=0;i<4;i++){
+   const a=i*Math.PI/2,b=mesh(tailRotor,new THREE.BoxGeometry(.1,scout?.9:1.06,.075),edge);
+   b.position.y=Math.cos(a)*(scout?.45:.53);b.position.z=Math.sin(a)*(scout?.45:.53);b.rotation.x=-a;
+   let tip=mesh(tailRotor,new THREE.BoxGeometry(.12,.18,.09),mat(0xc0b58f,.44,.38));tip.position.y=Math.cos(a)*.99;tip.position.z=Math.sin(a)*.99;tip.rotation.x=-a;
+  }
+  rotors.push(mainRotor,tailRotor);
+  if(heavy){
+   const addWheel=(x,z,r=.34)=>{
+    const unit=new THREE.Group();g.add(unit);gear.push(unit);
+    tube(unit,vec(x,.85,z-.2),vec(x,-.2,z),.085,edge);
+    const tire=mesh(unit,new THREE.TorusGeometry(r,r*.32,10,18),mat(0x171d1a,.94,.02));tire.position.set(x,-.23,z);tire.rotation.y=Math.PI/2;
+    const hub=mesh(unit,new THREE.CylinderGeometry(r*.48,r*.48,.08,14),mat(0xb9c1b6,.35,.7));hub.position.set(x,-.23,z);hub.rotation.z=Math.PI/2;
+   };
+   addWheel(-2.1,2.6);addWheel(2.1,2.6);addWheel(0,-4.2,.28);
+  }else{
+   [-1,1].forEach(side=>{
+    gear.push(tube(g,vec(side*.95,.06,-3.5),vec(side*.95,.06,3.8),.09,edge));
+    tube(g,vec(side*.95,.08,-1.8),vec(side*.95,1.05,-1.25),.055,edge);
+    tube(g,vec(side*.95,.08,2.4),vec(side*.95,1.05,1.8),.055,edge);
+   });
+  }
  }
- let skids=[];[-1,1].forEach(s=>{skids.push(tube(g,vec(s*.95,.06,-3.5),vec(s*.95,.06,3.8),.09,edge));tube(g,vec(s*.95,.08,-1.8),vec(s*.95,1.05,-1.25),.055,edge);tube(g,vec(s*.95,.08,2.4),vec(s*.95,1.05,1.8),.055,edge)});
- g.userData={kind:"heli",rotors:[rot,tailRotor],gear:skids,platformId:id};addHelicopterDetail(g,id,p,body,edge,glass);g.userData.platformDetail=window.FRONTLINE_PLATFORM_DETAILS?.buildHelicopter?.(id,{THREE,g,p,mesh,mat,vec,tube})||null;return g}
+ g.userData={kind:"heli",rotors,gear,platformId:id};
+ if(!tilt){addHelicopterDetail(g,id,p,body,edge,glass);g.userData.platformDetail=window.FRONTLINE_PLATFORM_DETAILS?.buildHelicopter?.(id,{THREE,g,p,mesh,mat,vec,tube})||null}
+ else{
+  for(let side of [-1,1]){
+   for(let i=0;i<3;i++){let window=mesh(g,new THREE.BoxGeometry(.05,.55,.78),glass);window.position.set(side*.84,1.52,-1.2+i*1.3)}
+   let landingLight=mesh(g,new THREE.SphereGeometry(.11,10,8),mat(0xe0d8ad,.2,.2));landingLight.position.set(side*.9,.8,-4.8);
+  }
+ }
+ return g;
+}
 function makeSurveyDrone(id,parent){let p=VEHICLES[id],g=new THREE.Group(),body=mat(PAINT[livery]||PAINT.olive,.52,.36),edge=mat(0x35433d,.5,.4);parent.add(g);let shell=mesh(g,new THREE.SphereGeometry(.72,20,14),body);shell.scale.set(1.25,.55,.8);let nose=mesh(g,new THREE.SphereGeometry(.28,16,12),mat(0x83b7c4,.22,.42));nose.position.set(0,-.02,-.57);let arms=[];for(let i=0;i<4;i++){let a=i*Math.PI/2,x=Math.cos(a)*1.05,z=Math.sin(a)*1.05;tube(g,vec(0,0,0),vec(x,.05,z),.07,edge);let rotor=new THREE.Group();rotor.position.set(x,.16,z);g.add(rotor);mesh(rotor,new THREE.CylinderGeometry(.13,.13,.12,12),edge);for(let j=0;j<2;j++){let blade=mesh(rotor,new THREE.BoxGeometry(.12,.025,.9),mat(0x788775,.5,.35));blade.rotation.y=j*Math.PI/2}arms.push(rotor)}for(let x of [-.42,.42])tube(g,vec(x,-.18,-.3),vec(x,-.25,.35),.04,edge);g.userData={kind:"drone",rotors:arms,gear:[]};addSurveyDroneDetail(g,body,edge);return g}
 function makeShip(id,parent){let p=VEHICLES[id],g=new THREE.Group(),hull=mat(id==="submarine"?0x2e4543:0x4a5d5c,.55,.42),deck=mat(0x606b63,.8,.12),detail=mat(0xaab2a3,.55,.35),glass=mat(0x86b6c1,.22,.45);parent.add(g);
  const carrier=id==="carrier"||id==="amphib",cargo=["supplyship","oiler","researchship"].includes(id),combatant=["destroyer","frigate","patrolboat"].includes(id);
@@ -1148,7 +1222,7 @@ function updateFlight(dt){
   cs.rudderPivot.rotation.y=THREE.MathUtils.damp(cs.rudderPivot.rotation.y,clamp(flight.sideslip||0,-.5,.5)*.65,5,dt);
  }
  if(playerModel.userData.wings){const flex=clamp(((flight.gLoad||1)-1)*.018,-.018,.065);playerModel.userData.wings.forEach(w=>{w.rotation.z=w.userData.side*flex})}
- if(playerModel.userData.rotors)playerModel.userData.rotors.forEach((r,i)=>{if(i===1&&heli){r.rotation.x+=dt*22}else r.rotation.y+=dt*(heli?34*(flight.rotorRpm||1):14)});
+ if(playerModel.userData.rotors)playerModel.userData.rotors.forEach(r=>{if(r.userData.spinAxis==="x")r.rotation.x+=dt*22;else r.rotation.y+=dt*(heli?34*(flight.rotorRpm||1):14)});
  if(playerModel.userData.fans)playerModel.userData.fans.forEach(f=>f.rotation.z+=dt*(f.userData.rotationSpeed||0));
  if(playerModel.userData.platformDetail?.parts){
   const flex=clamp((flight.gLoad||1)-1,-.6,2)*.012;
