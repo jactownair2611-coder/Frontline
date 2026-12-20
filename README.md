@@ -142,3 +142,19 @@ The shared wing generator now uses eight spanwise stations and a seven-point cam
 - Run `node scripts/smoke-check.cjs` to check local script references, JavaScript syntax, required deployment/HUD elements and duplicate static HTML IDs. GitHub Actions runs this check on pushes to `main` and on pull requests.
 
 **Validation boundary:** these automated checks are static. They do not prove that every mission can be completed, measure frame rate on a player's hardware, or replace interactive browser testing of aircraft, ships, vehicles, controls, carrier operations and objective progression.
+
+## Main menu redesign and Phase 2 vehicle pass
+
+### Command menu
+The oversized centered deployment card has been replaced with a compact responsive command screen: a branded header, operational-domain overview, platform/mission planner, compact control reference and deployment actions. The original vehicle, theatre, operation, support-fit and livery selectors remain wired to the existing deployment flow. The panel adapts to smaller screens and short desktop viewports and can scroll internally when the available height is limited.
+
+### Vehicle geometry refinement
+- Aircraft use dedicated turbofan nacelle assemblies with intake rings, fan faces, exhaust rims and positionable engine layouts. The engine builder also supports visual pusher/tractor propeller configurations, with rotating propeller groups.
+- Landing gear now uses distinct nose and main gear groups with struts, tyres, hubs, brake details and doors. Heavier fictional aircraft can use multi-wheel bogie layouts; the gear toggle controls the grouped assemblies.
+- Survey UAVs now have separate twin-boom, endurance and tailless flying-wing profiles rather than sharing the common aircraft silhouette. The tailless profile omits generic tail surfaces.
+- Helicopter families have more distinct fuselage profiles and tapered rotor blades. The heavy-lift variant has wheeled gear and cargo fittings; the rescue variant has a visual hoist; the scout variant has a nose sensor turret. The tilt-rotor has separate wingtip nacelles/proprotors and tricycle gear.
+- Ship superstructures are generated through the per-class detail library instead of stacking a generic bridge over the new bridge geometry. Combatants, cargo ships, tankers, carriers and submarines keep separate presentation paths.
+- Ground vehicle detail generation no longer adds a second set of wheels over the spring-pivot suspension. Jeeps, utility trucks, ambulances, tracked support vehicles and engineering/sensor platforms receive more role-specific details.
+
+These are still procedural Three.js assets, not professionally authored high-polygon or scan-based GLB models. Wheel/gear movement, rotor animation, propeller rotation and suspension remain simplified game simulations. The new menu and geometry changes have passed static JavaScript checks and GitHub Actions smoke checks; they still require hands-on browser testing across platforms and screen sizes.
+
