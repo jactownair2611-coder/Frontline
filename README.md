@@ -110,6 +110,7 @@ The selected Dawn/Noon/Dusk/Night preset and weather visibility now affect theat
 
 The latest development pass adds:
 - **Carrier launch/recovery gameplay:** carrier missions now begin as a deck-start rather than already cruising. Build speed with throttle, continue down the deck, and reach the launch area to depart. A controlled low-energy return over the deck can trigger a deck recovery and stop the aircraft. This is a simplified gameplay model, not a physically accurate steam/electromagnetic catapult or arresting-wire simulation.
+- **Aircraft exterior detail:** turbofan intake faces now have separate fan disks, blades and spinners; main landing gear has dual-wheel assemblies and oleo detail.
 - **Ground running gear animation:** detailed wheel and roller meshes now rotate from vehicle speed, with subtle chassis response while moving.
 - **Vessel motion:** ships receive sea-state-driven pitch, roll and heave; stern propeller details animate.
 - **Theatre infrastructure:** airfields now have additional taxiway/apron/hold-short geometry, island theatres receive a compact runway, and coastal theatres have expanded port berths, breakwaters, container stacks and crane facilities. Alpine, desert, arctic and island theatres also gain distinct distant landform silhouettes.
