@@ -409,7 +409,7 @@ function animate(){
   const fixed=1/60;let steps=0;
   while(simulationAccumulator>=fixed&&steps<5&&!matchEnded){
    elapsed+=fixed;timeLeft-=fixed;
-   updateFlight(fixed);updateDrones(fixed);updateFriendlies(fixed);updateObjectives(fixed);window.FRONTLINE_EXPANSION?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition});window.FRONTLINE_SIM?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition});
+   updateFlight(fixed);updateDrones(fixed);updateFriendlies(fixed);updateObjectives(fixed);window.FRONTLINE_EXPANSION?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition,gLoad:flight?.gLoad});window.FRONTLINE_SIM?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition});
    simulationAccumulator-=fixed;steps++;
   }
   updateHUD();updateAvionicsHUD();updateRadar();
