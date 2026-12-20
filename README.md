@@ -128,3 +128,8 @@ The new motion layer is in [frontline-vehicle-motion.js](./frontline-vehicle-mot
 - Autonomous survey contacts now use mission-specific search-grid, road-patrol, maritime-lane, buoy-orbit and convoy-watch patterns. Friendly AI continues to use the mission director for route planning, terrain clearance, formation and collision avoidance.
 
 Browser playtesting is still required for deck alignment, suspension tuning, and the new mission-specific objective conditions. The aircraft and vessel geometry remains procedural and should not be described as finished artist-authored assets.
+
+
+### Geometry and suspension refinement
+
+The shared wing generator now uses eight spanwise stations and a seven-point cambered airfoil perimeter per station, closing the leading-edge loop instead of leaving a faceted open section. Ground suspension now samples the procedural terrain beneath each wheel/roller and drives a damped spring travel target from the local ground height, rather than relying only on a repeating bounce. Carrier deck taxi vehicles also animate their wheels.
