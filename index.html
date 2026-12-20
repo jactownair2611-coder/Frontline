@@ -344,7 +344,7 @@ function makePlane(id,parent){
  });
  let gear=[],gearRubber=mat(0x171d1a,.94,.02),gearMetal=mat(0xb8c1b5,.34,.68),gearDark=mat(0x26312d,.78,.2);
  const gearScale=Math.max(.75,Math.min(1.8,p.size||1)),wheelRadius=Math.max(.14,Math.min(.34,.19*gearScale));
- const mainX=Math.max(1.2,Math.min(3.55,p.span*.105)),mainZ=Math.max(1.8,p.length*.105),noseZ=-Math.max(3.4,Math.min(6.8,p.length*.27));
+ const mainX=Math.max(1.2,Math.min(3.55,p.span*.105)),mainZ=shape.gear?.mainZ??Math.max(1.8,p.length*.105),noseZ=shape.gear?.noseZ??-Math.max(3.4,Math.min(6.8,p.length*.27));
  function makeGearUnit(side,nose=false){
   const unit=new THREE.Group();g.add(unit);gear.push(unit);
   const x=nose?0:side*mainX,z=nose?noseZ:mainZ;
@@ -431,9 +431,18 @@ function makeShip(id,parent){let p=VEHICLES[id],g=new THREE.Group(),hull=mat(id=
  if(id==="carrier"){for(let i=0;i<5;i++){let line=mesh(g,new THREE.BoxGeometry(.35,.04,p.length*.56),mat(0xc3c6b8));line.position.set(-p.span*.28+i*.8,2.22,0)}for(let i=0;i<3;i++){let plane=makePlane("trainer",g);plane.scale.setScalar(.27);plane.position.set(-p.span*.25+i*5,2.3,p.length*.18-i*9)}}
  g.userData={kind:"ship",rotors:[],platformId:id};addShipDetail(g,id,p,detail,glass);g.userData.platformDetail=window.FRONTLINE_PLATFORM_DETAILS?.buildShip?.(id,{THREE,g,p,mesh,mat,vec,tube})||null;return g}
 function makeGround(id,parent){let p=VEHICLES[id],g=new THREE.Group(),armor=mat(PAINT[livery]||PAINT.olive,.76,.25),dark=mat(0x303b35,.8,.15),glass=mat(0x83aab0,.25,.45),detail=mat(0x9ca890,.5,.35);parent.add(g);
- let hull=mesh(g,new THREE.BoxGeometry(p.span*.95,.85,p.length*.8),armor);hull.position.y=1;let nose=mesh(g,new THREE.BoxGeometry(p.span*.85,.32,p.length*.3),armor);nose.position.set(0,1.48,-p.length*.25);nose.rotation.x=-.16;let cabin=mesh(g,new THREE.BoxGeometry(p.span*.72,.24,p.length*.42),dark);cabin.position.set(0,1.65,0);
- if(!["tank","howitzer","engineering","recovery"].includes(id))[-1,1].forEach(s=>{let pane=mesh(g,new THREE.BoxGeometry(.04,.45,p.length*.18),glass);pane.position.set(s*p.span*.27,1.92,-p.length*.21)});
- let sensor=mesh(g,new THREE.CylinderGeometry(.45,.55,.34,16),dark);sensor.position.set(0,1.9,.18);let dome=mesh(g,new THREE.SphereGeometry(.36,14,10),armor);dome.position.set(0,2.2,.18);
+ let hull=mesh(g,new THREE.BoxGeometry(p.span*.95,.85,p.length*.8),armor);hull.position.y=1;
+ let nose=mesh(g,new THREE.BoxGeometry(p.span*.85,.32,p.length*.3),armor);nose.position.set(0,1.48,-p.length*.25);nose.rotation.x=-.16;
+ if(!["jeep","truck","mobilehq","ambulance","tank","ifv","howitzer","engineering","recovery"].includes(id)){
+  let cabin=mesh(g,new THREE.BoxGeometry(p.span*.72,.24,p.length*.42),dark);cabin.position.set(0,1.65,0);
+ }
+ if(!["tank","ifv","howitzer","engineering","recovery","jeep","truck","mobilehq"].includes(id))[-1,1].forEach(side=>{
+  let pane=mesh(g,new THREE.BoxGeometry(.04,.45,p.length*.18),glass);pane.position.set(side*p.span*.27,1.92,-p.length*.21);
+ });
+ if(["radar","samtruck","mobilehq","recon"].includes(id)){
+  let sensor=mesh(g,new THREE.CylinderGeometry(.45,.55,.34,16),dark);sensor.position.set(0,1.9,.18);
+  let dome=mesh(g,new THREE.SphereGeometry(.36,14,10),armor);dome.position.set(0,2.2,.18);
+ }
  let suspension=[];
  const tracked=["tank","ifv","howitzer","engineering","recovery"].includes(id);
  [-1,1].forEach(side=>{
