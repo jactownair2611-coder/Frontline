@@ -161,18 +161,35 @@ function loft(parent,stations,m,seg=20){let p=[],idx=[];stations.forEach(([z,rx,
 function wing(parent,side,span,root,tip,sweep,y,m){let xs=[0,.28,.66,1],p=[],ix=[];xs.forEach(t=>{let x=t*span,ch=root+(tip-root)*t,lead=-root*.38+sweep*t,th=.12+.22*(1-t);p.push(side*x,y+th,lead,side*x,y+th,lead+ch,side*x,y-th,lead+ch,side*x,y-th,lead)});for(let i=0;i<3;i++)for(let j=0;j<4;j++){let a=i*4+j,b=i*4+(j+1)%4,c=(i+1)*4+(j+1)%4,d=(i+1)*4+j;ix.push(a,b,c,a,c,d)}let g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();m.side=THREE.DoubleSide;return mesh(parent,g,m)}
 function fin(parent,m){let g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute([-.15,1,5,.15,1,5,0,4.9,3.7,-.15,1,7.5,.15,1,7.5,0,4.9,3.7],3));g.setIndex([0,2,1,3,4,5,0,1,4,0,4,3,1,2,5,1,5,4]);g.computeVertexNormals();m.side=THREE.DoubleSide;return mesh(parent,g,m)}
 function canopy(parent,pos,scale){let c=mesh(parent,new THREE.SphereGeometry(1,24,16),new THREE.MeshPhysicalMaterial({color:0x80b8c3,metalness:.45,roughness:.12,transparent:true,opacity:.78,clearcoat:1}));c.position.copy(pos);c.scale.copy(scale);return c}
-function makePlane(id,parent){let p=VEHICLES[id],g=new THREE.Group(),body=mat(PAINT[livery]||PAINT.olive,.55,.32),edge=mat(0x35433d,.48,.42),glass=new THREE.MeshPhysicalMaterial({color:0x8ab5bf,metalness:.5,roughness:.12,transparent:true,opacity:.78,clearcoat:1});parent.add(g);
- let large=["bomber","transport","patrol","tanker","awacs"].includes(id),stations=large?[[-18,.15,.15,1.2],[-14,.65,.55,1.2],[-8,1.2,.92,1.2],[0,1.45,1.08,1.2],[9,1.1,.86,1.2],[15,.55,.46,1.2],[18,.1,.12,1.2]]:[[-8,.08,.1,1],[-7,.27,.26,1],[-5,.48,.42,1],[-2,.66,.56,1],[2,.62,.49,1],[5,.38,.31,1],[7,.1,.11,1]];
- loft(g,stations,body,24);let span=p.span/2,root=large?7:4.5,tip=id==="interceptor"?.8:large?3.1:1.1,sweep=id==="interceptor"?3.9:2.6;
- [-1,1].forEach(s=>wing(g,s,span,root,tip,sweep,.85,body));wing(g,-1,3.2,2.4,.8,1.1,1,body);wing(g,1,3.2,2.4,.8,1.1,1,body);fin(g,body);
- canopy(g,vec(0,large?2.2:1.55,large?-11:-3.3),vec(large?.7:.52,large?.44:.31,large?1.7:1.4));
- let n=large?4:p.engines||2;for(let i=0;i<n;i++){let x=n===4?-p.span*.32+i*p.span*.215:n===2?(i?1:-1)*p.span*.22:0,e=loft(g,[[-2,.26,.27,.22],[-1.6,.53,.49,.22],[1.6,.53,.49,.22],[2,.3,.31,.22]],edge,16);e.position.set(x,.22,id==="uav"||id==="loiteruav"||id==="stealthuav"?3.4:1.05);let ring=mesh(g,new THREE.TorusGeometry(.39,.06,8,20),mat(0x9aa69a,.45,.55));ring.position.set(x,.22,-1.98)}
- let gear=[];[-1,1].forEach(s=>{let strut=tube(g,vec(s*1.6,.24,1.6),vec(s*1.6,-.08,2),.065,edge);gear.push(strut);let w=mesh(g,new THREE.TorusGeometry(.19,.075,8,14),edge);w.position.set(s*1.6,-.12,2);w.rotation.y=Math.PI/2;gear.push(w);let lamp=mesh(g,new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:s<0?0xff5c5c:0x57df8e}));lamp.position.set(s*p.span*.46,.85,0)});
+function makePlane(id,parent){
+ let p=VEHICLES[id],shape=window.FRONTLINE_AIRCRAFT_LIBRARY?.profile?.(id)||{},g=new THREE.Group(),body=mat(PAINT[livery]||PAINT.olive,.55,.32),edge=mat(0x35433d,.48,.42),glass=new THREE.MeshPhysicalMaterial({color:0x8ab5bf,metalness:.5,roughness:.12,transparent:true,opacity:.78,clearcoat:1});parent.add(g);
+ let large=["bomber","transport","patrol","tanker","awacs"].includes(id);
+ let stations=shape.stations||(large?[[-18,.15,.15,1.2],[-14,.65,.55,1.2],[-8,1.2,.92,1.2],[0,1.45,1.08,1.2],[9,1.1,.86,1.2],[15,.55,.46,1.2],[18,.1,.12,1.2]]:[[-8,.08,.1,1],[-7,.27,.26,1],[-5,.48,.42,1],[-2,.66,.56,1],[2,.62,.49,1],[5,.38,.31,1],[7,.1,.11,1]]);
+ loft(g,stations,body,32);
+ let span=p.span/2,wingSpec=shape.wing||{root:large?7:4.5,tip:id==="interceptor"?.8:large?3.1:1.1,sweep:id==="interceptor"?3.9:2.6,y:.85};
+ [-1,1].forEach(side=>{let w=wing(g,side,span,wingSpec.root,wingSpec.tip,wingSpec.sweep,wingSpec.y,body);w.userData.primaryWing=true});
+ let tail=shape.tail||{span:3.2,root:2.4,tip:.8,sweep:1.1,y:1,z:0};
+ [-1,1].forEach(side=>{let t=wing(g,side,tail.span,tail.root,tail.tip,tail.sweep,tail.y,body);t.position.z=tail.z||0;t.userData.horizontalTail=true});
+ if(!["fighter","interceptor","strike"].includes(id))fin(g,body);
+ let cp=shape.canopy||[0,large?2.2:1.55,large?-11:-3.3,large?.7:.52,large?.44:.31,large?1.7:1.4];
+ canopy(g,vec(cp[0],cp[1],cp[2]),vec(cp[3],cp[4],cp[5]));
+ let n=shape.engineCount|| (large?4:p.engines||2),engineY=shape.engineY??1.05;
+ for(let i=0;i<n;i++){
+  let x=n===4?-p.span*.32+i*p.span*.215:n===2?(i?1:-1)*p.span*.22:0;
+  let e=loft(g,[[-2,.26,.27,.22],[-1.6,.53,.49,.22],[1.6,.53,.49,.22],[2,.3,.31,.22]],edge,18);
+  e.position.set(x,engineY,id==="uav"||id==="loiteruav"||id==="stealthuav"?3.4:1.05);
+  let ring=mesh(g,new THREE.TorusGeometry(.39,.06,8,20),mat(0x9aa69a,.45,.55));ring.position.set(x,engineY,-1.98);
+ }
+ let gear=[];[-1,1].forEach(side=>{let strut=tube(g,vec(side*1.6,.24,1.6),vec(side*1.6,-.08,2),.065,edge);gear.push(strut);let w=mesh(g,new THREE.TorusGeometry(.19,.075,8,14),edge);w.position.set(side*1.6,-.12,2);w.rotation.y=Math.PI/2;gear.push(w);let lamp=mesh(g,new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:side<0?0xff5c5c:0x57df8e}));lamp.position.set(side*p.span*.46,.85,0)});
  let nose=mesh(g,new THREE.TorusGeometry(.14,.06,7,12),edge);nose.position.set(0,-.09,-5.3);nose.rotation.y=Math.PI/2;gear.push(nose);
- let flaps=[-1,1].map(s=>{let f=wing(g,s,p.span*.18,1.65,.72,.62,.74,edge);f.position.z=1.1;return f});
- // Fictional cosmetic mission stores only: no functional weapons or targeting.
- let stores=[];let cfg=STORES[store]||STORES.sensor;[-1,1].forEach(s=>{let pod=mesh(g,new THREE.CylinderGeometry(.14,.17,1.55,12),mat(0x737c6b,.5,.35));pod.rotation.x=Math.PI/2;pod.position.set(s*2.5,.15,.6);stores.push(pod)});
- g.userData={kind:"air",flaps,gear,rotors:[],stores};addAirframeDetail(g,id,p,body,edge,glass);g.userData.authored=window.FRONTLINE_AIRCRAFT_LIBRARY?.build?.(id,{THREE,g,p,body,edge,glass,mesh,mat,vec,tube,wing,canopy,loft})||null;return g}
+ let flapSpan=shape.flapSpan||p.span*.18,flaps=[-1,1].map(side=>{let f=wing(g,side,flapSpan,1.65,.72,.62,.74,edge);f.position.z=1.1;return f});
+ // Fictional support and observation pods only; no functional weapons or targeting.
+ let stores=[];let cfg=STORES[store]||STORES.sensor;[-1,1].forEach(side=>{let pod=mesh(g,new THREE.CylinderGeometry(.14,.17,1.55,12),mat(0x737c6b,.5,.35));pod.rotation.x=Math.PI/2;pod.position.set(side*2.5,.15,.6);stores.push(pod)});
+ g.userData={kind:"air",flaps,gear,rotors:[],stores,modelProfile:id};
+ addAirframeDetail(g,id,p,body,edge,glass);
+ g.userData.authored=window.FRONTLINE_AIRCRAFT_LIBRARY?.build?.(id,{THREE,g,p,body,edge,glass,mesh,mat,vec,tube,wing,canopy,loft})||null;
+ return g;
+}
 function makeHeli(id,parent){let p=VEHICLES[id],g=new THREE.Group(),body=mat(PAINT[livery]||PAINT.olive,.6,.25),edge=mat(0x35423d,.5,.35),rot=new THREE.Group(),tailRotor=new THREE.Group();parent.add(g);g.add(rot);g.add(tailRotor);
  loft(g,[[-6,.08,.1,1.3],[-5,.25,.24,1.3],[-3.2,.7,.73,1.3],[-1.4,1,.96,1.3],[1.4,.94,.85,1.3],[3,.56,.5,1.3],[4.8,.2,.2,1.45],[5.2,.1,.1,1.45]],body,20);canopy(g,vec(0,1.65,-2),vec(.83,.56,1.08));
  [-.5,0,.5].forEach(x=>{let f=mesh(g,new THREE.BoxGeometry(.035,.82,.06),edge);f.position.set(x,1.65,-2.06)});
