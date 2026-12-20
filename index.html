@@ -729,10 +729,10 @@ function buildWorld(){
  let startX=0,startZ=0,startY=0,heading=0;
  if(profile.domain==="air"){
   if(carrierAir){startX=0;startZ=-35;startY=5;heading=0}
-  else if(theatre==="islands"){startX=-65;startZ=32;startY=heightAt(startX,startZ)+2.45;heading=0}
-  else{startX=-78;startZ=58;startY=heightAt(startX,startZ)+2.45;heading=0}
+  else if(theatre==="islands"){startX=-65;startZ=32;startY=heightAt(startX,startZ)+.58;heading=0}
+  else{startX=-78;startZ=58;startY=heightAt(startX,startZ)+.58;heading=0}
  }else if(profile.domain==="heli"){
-  startX=-60;startZ=14;startY=heightAt(startX,startZ)+1.8;heading=0;
+  startX=-60;startZ=14;startY=heightAt(startX,startZ)+.15;heading=0;
  }else if(profile.domain==="ground"){
   startX=-65;startZ=83;startY=heightAt(startX,startZ)+.2;heading=0;
  }else if(profile.domain==="naval"||profile.domain==="sub"){
@@ -752,9 +752,9 @@ function buildWorld(){
  if(carrierAir)homeBase=carrierModel?carrierModel.localToWorld(vec(0,5,0)):playerModel.position.clone();
  else if(profile.domain==="air"){
   const bx=theatre==="islands"?-65:-78,bz=0;
-  homeBase=vec(bx,heightAt(bx,bz)+2.45,bz);
+  homeBase=vec(bx,heightAt(bx,bz)+.58,bz);
  }else homeBase=playerModel.position.clone();
- missionPhase="STARTUP";recoveryHold=0;
+ missionPhase="STARTUP";startupStage="COLD";recoveryHold=0;
  createHomeMarker();
  yaw=0;pitch=0;mode="cockpit";cockpitPanelExpanded=false;
  gearDown=true;flapsDown=false;
@@ -763,7 +763,7 @@ function buildWorld(){
 function createHomeMarker(){
  if(!homeBase||!worldRoot)return;
  const marker=new THREE.Group();worldRoot.add(marker);
- const y=profile.domain==="naval"?1.9:profile.domain==="sub"?0:heightAt(homeBase.x,homeBase.z)+.16;
+ const y=profile.domain==="naval"?1.9:profile.domain==="sub"?0:(mission==="carrier"&&profile.domain==="air"?homeBase.y+.15:heightAt(homeBase.x,homeBase.z)+.16);
  const ring=mesh(marker,new THREE.TorusGeometry(7,.22,8,40),mat(0x79d99a,.36,.4));ring.rotation.x=-Math.PI/2;ring.position.set(homeBase.x,y,homeBase.z);
  const mast=mesh(marker,new THREE.CylinderGeometry(.12,.18,6,10),mat(0x3d5545,.55,.3));mast.position.set(homeBase.x,y+3,homeBase.z);
  const lamp=mesh(marker,new THREE.SphereGeometry(.42,14,10),new THREE.MeshBasicMaterial({color:0x9ae6ad}));lamp.position.set(homeBase.x,y+6.1,homeBase.z);
@@ -978,7 +978,7 @@ function updateFlight(dt){
     }
    }
   }
-  playerModel.position.y=clamp(playerModel.position.y,Math.max(2.45,heightAt(playerModel.position.x,playerModel.position.z)+2.45),145);
+  playerModel.position.y=clamp(playerModel.position.y,Math.max(.55,heightAt(playerModel.position.x,playerModel.position.z)+.55),145);
   flight.condition=clamp(flight.condition-(stall?.01:0),20,100);flight.fuel=Math.max(0,flight.fuel-dt*(.009+flight.throttle*.012)*profile.mass);flight.engine=clamp(flight.engine-(flight.fuel===0?.02:0),.35,1);
  }else if(heli){
   let collective=(keys.KeyR?1:0)-(keys.KeyF?1:0);flight.collective=clamp(flight.collective+collective*dt*.4,0,1);flight.pitch=clamp(flight.pitch+pi*dt*.36,-.48,.48);flight.roll=clamp(flight.roll+ri*dt*.52,-.55,.55);if(!pi)flight.pitch*=Math.pow(.993,dt*60);if(!ri)flight.roll*=Math.pow(.993,dt*60);flight.heading+=yi*dt*.48;
@@ -988,7 +988,7 @@ function updateFlight(dt){
   playerModel.position.addScaledVector(vec(-Math.sin(flight.heading),0,-Math.cos(flight.heading)),flight.speed*.18*dt);
   const hoverVs=flight.engineRunning&&!heliHeld?(flight.collective-.48)*11-flight.vs*.15:0;
   flight.vs=THREE.MathUtils.damp(flight.vs,hoverVs,.6,dt);
-  playerModel.position.y=clamp(playerModel.position.y+flight.vs*dt,heightAt(playerModel.position.x,playerModel.position.z)+1.8,110);
+  playerModel.position.y=clamp(playerModel.position.y+flight.vs*dt,heightAt(playerModel.position.x,playerModel.position.z)+.15,110);
  }else if(sea){
   flight.heading+=((keys.KeyA?1:0)-(keys.KeyD?1:0))*dt*profile.turn*(.3+flight.speed/profile.max);
   const seaTarget=flight.engineRunning&&!flight.anchor?flight.throttle*profile.max*flight.engine:0;
@@ -1005,8 +1005,8 @@ function updateFlight(dt){
   flight.pitch=THREE.MathUtils.damp(flight.pitch,pi*.035,.8,dt);flight.roll=THREE.MathUtils.damp(flight.roll,-ri*.08,.7,dt);
  }
  playerModel.position.x=clamp(playerModel.position.x,-190,190);playerModel.position.z=clamp(playerModel.position.z,-190,190);
- if(keys.KeyG&&!keyG&&elapsed-lastGear>.3){gearDown=!gearDown;lastGear=elapsed;addFeed("LANDING GEAR "+(gearDown?"EXTENDED":"RETRACTED"))}keyG=!!keys.KeyG;
- if(keys.KeyB&&!keyB&&elapsed-lastFlaps>.3){flapsDown=!flapsDown;lastFlaps=elapsed;addFeed("HIGH-LIFT SURFACES "+(flapsDown?"EXTENDED":"RETRACTED"))}keyB=!!keys.KeyB;
+ if(keys.KeyG&&!keyG&&elapsed-lastGear>.3){toggleGear();lastGear=elapsed}keyG=!!keys.KeyG;
+ if(keys.KeyB&&!keyB&&elapsed-lastFlaps>.3){toggleFlaps();lastFlaps=elapsed}keyB=!!keys.KeyB;
  if(keys.KeyV&&!keyV&&elapsed-lastView>.5){mode=mode==="cockpit"?"external":"cockpit";lastView=elapsed;yaw=0;pitch=0;camera.userData.panel.visible=mode==="cockpit";addFeed(mode.toUpperCase()+" VIEW");syncCockpitUI()}keyV=!!keys.KeyV;
  playerModel.rotation.order="YXZ";playerModel.rotation.set(flight.pitch,flight.heading,flight.roll);
  if(playerModel.userData.gear)playerModel.userData.gear.forEach(o=>o.visible=gearDown);
