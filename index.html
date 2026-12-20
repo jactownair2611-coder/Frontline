@@ -301,17 +301,73 @@ function disposeWorldResources(root){
  root.clear();
 }
 function tube(parent,a,b,r,m,r2){let d=b.clone().sub(a),o=mesh(parent,new THREE.CylinderGeometry(r2||r,r,d.length(),10),m);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(vec(0,1,0),d.normalize());return o}
-function loft(parent,stations,m,seg=20){let p=[],idx=[];stations.forEach(([z,rx,ry,cy])=>{for(let i=0;i<=seg;i++){let a=i/seg*Math.PI*2;p.push(Math.cos(a)*rx,cy+Math.sin(a)*ry,z)}});for(let j=0;j<stations.length-1;j++)for(let i=0;i<seg;i++){let a=j*(seg+1)+i,b=a+seg+1;idx.push(a,b,a+1,b,b+1,a+1)}let g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();m.side=THREE.DoubleSide;return mesh(parent,g,m)}
-function wing(parent,side,span,root,tip,sweep,y,m){let xs=[0,.08,.2,.36,.54,.72,.88,1],p=[],ix=[];xs.forEach(t=>{let x=t*span,ch=root+(tip-root)*Math.pow(t,.92),lead=-root*.38+sweep*t,th=.035+(root*.105)*(1-t*.78),camber=.035*Math.sin(t*Math.PI);p.push(side*x,y+camber+th,lead,side*x,y+camber+th*.72,lead+ch*.34,side*x,y+camber+th*.22,lead+ch*.78,side*x,y+camber,lead+ch,side*x,y+camber-th*.22,lead+ch*.78,side*x,y+camber-th*.72,lead+ch*.34,side*x,y+camber-th,lead)});for(let i=0;i<xs.length-1;i++)for(let j=0;j<7;j++){let next=(j+1)%7,a=i*7+j,b=i*7+next,c=(i+1)*7+next,d=(i+1)*7+j;ix.push(a,b,c,a,c,d)}let g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();m.side=THREE.DoubleSide;return mesh(parent,g,m)}
+function loft(parent,stations,m,seg=32){
+ // Smooth the longitudinal silhouette between authored stations with Catmull-Rom interpolation.
+ const smooth=[];
+ if(stations.length>2){
+  for(let i=0;i<stations.length-1;i++){
+   const a=stations[Math.max(0,i-1)],b=stations[i],c=stations[i+1],d=stations[Math.min(stations.length-1,i+2)];
+   for(let step=0;step<4;step++){
+    const t=step/4,t2=t*t,t3=t2*t;
+    const blend=(p0,p1,p2,p3)=>.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
+    smooth.push([b[0]+(c[0]-b[0])*t,blend(a[1],b[1],c[1],d[1]),blend(a[2],b[2],c[2],d[2]),blend(a[3],b[3],c[3],d[3])]);
+   }
+  }
+  smooth.push(stations[stations.length-1]);
+ }else smooth.push(...stations);
+ let p=[],idx=[];
+ smooth.forEach(([z,rx,ry,cy])=>{
+  for(let i=0;i<=seg;i++){let a=i/seg*Math.PI*2;p.push(Math.cos(a)*rx,cy+Math.sin(a)*ry,z)}
+ });
+ const ring=seg+1;
+ for(let j=0;j<smooth.length-1;j++)for(let i=0;i<seg;i++){
+  let a=j*ring+i,b=a+ring;idx.push(a,b,a+1,b,b+1,a+1);
+ }
+ let g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();m.side=THREE.DoubleSide;
+ return mesh(parent,g,m);
+}
+function wing(parent,side,span,root,tip,sweep,y,m){
+ const xs=[0,.06,.14,.24,.36,.48,.60,.71,.81,.9,.96,1];
+ const profile=[[0,0],[.065,.48],[.18,.82],[.38,1],[.62,.9],[.84,.58],[1,0],[.9,-.2],[.68,-.34],[.43,-.4],[.2,-.27],[.07,-.11]];
+ const p=[],ix=[],n=profile.length;
+ xs.forEach(t=>{
+  const x=t*span,ch=root+(tip-root)*Math.pow(t,.92),lead=-root*.38+sweep*t;
+  const th=Math.max(.025,root*.105*(1-t*.78)),camber=.028*Math.sin(t*Math.PI);
+  profile.forEach(([cx,cy])=>p.push(side*x,y+camber+th*cy,lead+ch*cx));
+ });
+ for(let i=0;i<xs.length-1;i++)for(let j=0;j<n;j++){
+  const k=(j+1)%n,a=i*n+j,b=i*n+k,c=(i+1)*n+k,d=(i+1)*n+j;
+  ix.push(a,b,c,a,c,d);
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();m.side=THREE.DoubleSide;
+ return mesh(parent,g,m);
+}
 function fin(parent,m){let g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute([-.15,1,5,.15,1,5,0,4.9,3.7,-.15,1,7.5,.15,1,7.5,0,4.9,3.7],3));g.setIndex([0,2,1,3,4,5,0,1,4,0,4,3,1,2,5,1,5,4]);g.computeVertexNormals();m.side=THREE.DoubleSide;return mesh(parent,g,m)}
 function canopy(parent,pos,scale){let c=mesh(parent,new THREE.SphereGeometry(1,24,16),new THREE.MeshPhysicalMaterial({color:0x80b8c3,metalness:.45,roughness:.12,transparent:true,opacity:.78,clearcoat:1}));c.position.copy(pos);c.scale.copy(scale);return c}
-function makePlane(id,parent){
+function makePlane(id,parent,options={}){
  let p=VEHICLES[id],shape=window.FRONTLINE_AIRCRAFT_LIBRARY?.profile?.(id)||{},g=new THREE.Group(),body=mat(PAINT[livery]||PAINT.olive,.55,.32),edge=mat(0x35433d,.48,.42),glass=new THREE.MeshPhysicalMaterial({color:0x8ab5bf,metalness:.5,roughness:.12,transparent:true,opacity:.78,clearcoat:1});parent.add(g);
  let large=["bomber","transport","patrol","tanker","awacs"].includes(id);
  let stations=shape.stations||(large?[[-18,.15,.15,1.2],[-14,.65,.55,1.2],[-8,1.2,.92,1.2],[0,1.45,1.08,1.2],[9,1.1,.86,1.2],[15,.55,.46,1.2],[18,.1,.12,1.2]]:[[-8,.08,.1,1],[-7,.27,.26,1],[-5,.48,.42,1],[-2,.66,.56,1],[2,.62,.49,1],[5,.38,.31,1],[7,.1,.11,1]]);
  loft(g,stations,body,32);
  let span=p.span/2,wingSpec=shape.wing||{root:large?7:4.5,tip:id==="interceptor"?.8:large?3.1:1.1,sweep:id==="interceptor"?3.9:2.6,y:.85};
- let primaryWings=[];[-1,1].forEach(side=>{let w=wing(g,side,span,wingSpec.root,wingSpec.tip,wingSpec.sweep,wingSpec.y,body);w.userData.primaryWing=true;w.userData.side=side;primaryWings.push(w)});
+ let primaryWings=[],foldPanels=[];
+ [-1,1].forEach(side=>{
+  if(options.foldable){
+   const foldStart=.7,innerSpan=span*foldStart,chordAt=wingSpec.root+(wingSpec.tip-wingSpec.root)*Math.pow(foldStart,.92);
+   let inner=wing(g,side,innerSpan,wingSpec.root,chordAt,wingSpec.sweep*foldStart,wingSpec.y,body);
+   inner.userData.primaryWing=true;inner.userData.side=side;primaryWings.push(inner);
+   const outer=new THREE.Group();g.add(outer);
+   outer.position.set(side*innerSpan,wingSpec.y,-wingSpec.root*.38+wingSpec.sweep*foldStart+chordAt*.38);
+   outer.userData.side=side;outer.userData.foldPanel=true;
+   const panel=wing(outer,side,span*(1-foldStart),chordAt,wingSpec.tip,wingSpec.sweep*(1-foldStart),0,body);
+   panel.userData.primaryWing=true;panel.userData.side=side;primaryWings.push(outer);foldPanels.push(outer);
+   const tipLamp=mesh(outer,new THREE.SphereGeometry(.095,10,8),new THREE.MeshBasicMaterial({color:side<0?0xff625e:0x65e2a0}));
+   tipLamp.position.set(side*span*(1-foldStart)*.94,.03,wingSpec.sweep*(1-foldStart));
+  }else{
+   let w=wing(g,side,span,wingSpec.root,wingSpec.tip,wingSpec.sweep,wingSpec.y,body);
+   w.userData.primaryWing=true;w.userData.side=side;primaryWings.push(w);
+  }
+ });
  let tail=shape.tail===false?null:(shape.tail||{span:3.2,root:2.4,tip:.8,sweep:1.1,y:1,z:0});
  if(tail)[-1,1].forEach(side=>{let t=wing(g,side,tail.span,tail.root,tail.tip,tail.sweep,tail.y,body);t.position.z=tail.z||0;t.userData.horizontalTail=true});
  if(!["fighter","interceptor","strike","uav","loiteruav","stealthuav"].includes(id))fin(g,body);
@@ -398,14 +454,22 @@ function makePlane(id,parent){
  const ailerons=[];
  [-1,1].forEach(side=>{
   const pivot=new THREE.Group();g.add(pivot);pivot.position.set(side*span*.34,.91,1.65);
-  const panel=mesh(pivot,new THREE.BoxGeometry(Math.max(.72,span*.14),.055,1.28),edge);panel.position.x=side*span*.055;panel.position.z=.02;
+  const panel=wing(pivot,side,Math.max(.9,span*.14),1.35,.58,.22,0,edge);panel.position.z=.02;panel.userData.controlSurface="aileron";
   ailerons.push({pivot,side});
  });
+ let tailhookPivot=null;
+ if(id==="fighter"){
+  tailhookPivot=new THREE.Group();g.add(tailhookPivot);tailhookPivot.position.set(0,.28,6.45);
+  tube(tailhookPivot,vec(0,0,0),vec(0,-.48,.82),.065,edge);
+  tube(tailhookPivot,vec(0,-.48,.82),vec(0,-.58,1.4),.045,edge);
+  const hook=mesh(tailhookPivot,new THREE.TorusGeometry(.09,.035,8,14),mat(0x9da89c,.4,.68));
+  hook.position.set(0,-.58,1.4);hook.rotation.x=Math.PI/2;
+ }
  const elevatorPivot=new THREE.Group();g.add(elevatorPivot);elevatorPivot.position.set(0,tail?.y||1,tail?.z||5.8);
  if(tail){const elevator=mesh(elevatorPivot,new THREE.BoxGeometry(Math.max(1.8,p.span*.31),.055,.72),edge);elevator.position.z=.42}
  const rudderPivot=new THREE.Group();g.add(rudderPivot);rudderPivot.position.set(0,2.05,5.3);
  if(tail&&id!=="uav"&&id!=="loiteruav"){const rudder=mesh(rudderPivot,new THREE.BoxGeometry(.075,1.35,.88),edge);rudder.position.y=.42}
- g.userData={kind:"air",flaps,gear,rotors:[],fans,stores,modelProfile:id,wings:primaryWings,controlSurfaces:{ailerons,elevatorPivot,rudderPivot}};
+ g.userData={kind:"air",flaps,gear,rotors:[],fans,stores,modelProfile:id,wings:primaryWings,controlSurfaces:{ailerons,elevatorPivot,rudderPivot},foldPanels,tailhookPivot};
  addAirframeDetail(g,id,p,body,edge,glass);
  g.userData.authored=window.FRONTLINE_AIRCRAFT_LIBRARY?.build?.(id,{THREE,g,p,body,edge,glass,mesh,mat,vec,tube,wing,canopy,loft})||null;
  return g;
