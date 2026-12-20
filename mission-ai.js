@@ -18,8 +18,8 @@ function update(ctx){
   const sea=kind==="ship"||kind==="sub";
   const ground=kind==="ground";
   const cfg=vehicles[root.userData.platformId]||vehicles[u.platformId]||{};
-  const escortMode=escortMode||ai.command==="ESCORT";
-  const rescueMode=rescueMode||ai.command==="RESCUE";
+  const escortMode=mission==="escort"||ai.command==="ESCORT";
+  const rescueMode=mission==="rescue"||ai.command==="RESCUE";
   const holdMode=ai.command==="HOLD";
   const cruise=cfg.cruise||22,max=cfg.max||cruise*1.5;
   let target=new THREE.Vector3(),role="ROUTE SUPPORT",stationRadius=air?16:sea?22:10;
@@ -34,7 +34,7 @@ function update(ctx){
    stationRadius=air?12:16;
   }else{
    let idx=ai.taskIndex%Math.max(1,usable.length);
-   if(mission==="rescue"){
+   if(rescueMode){
     const pending=usable.filter(o=>!o.done);
     if(pending.length){objective=pending.slice().sort((a,b)=>root.position.distanceTo(a.pos)-root.position.distanceTo(b.pos))[0];idx=usable.indexOf(objective)}
     role=heli?"RECOVERY / MEDICAL CREW":i===0?"RESCUE COORDINATOR":"MEDICAL RELAY";
@@ -60,7 +60,7 @@ function update(ctx){
     if(ai.state==="ON STATION"&&objective.done)ai.state="PLANNING";
     const phase=ai.phase*.17+i*2.04;
     target.copy(objective.pos).add(new THREE.Vector3(Math.cos(phase)*orbit,0,Math.sin(phase)*orbit));
-    target.y=objective.pos.y+(air?(mission==="rescue"?5:mission==="recon"?14:10):sea?0:0);
+    target.y=objective.pos.y+(air?(rescueMode?5:mission==="recon"?14:10):sea?0:0);
    }else target.copy(player.position);
    if(mission==="patrol"&&elapsed-ai.lastSectorChange>75){
     ai.lastSectorChange=elapsed;ai.taskIndex=(ai.taskIndex+1)%Math.max(1,usable.length);ai.state="PLANNING";
@@ -68,14 +68,14 @@ function update(ctx){
    if((mission==="recon"||mission==="drone")&&elapsed-ai.lastSectorChange>58){
     ai.lastSectorChange=elapsed;ai.taskIndex=(ai.taskIndex+1)%Math.max(1,usable.length);ai.state="PLANNING";
    }
-   if(mission==="rescue"&&objective&&objective.done){ai.state="RETURN";target.copy(player.position)}
+   if(rescueMode&&objective&&objective.done){ai.state="RETURN";target.copy(player.position)}
   }
   // Terrain clearance and route smoothing for aircraft and rotorcraft.
   if(air){
    const floor=terrainAt(target.x,target.z);
    const safety=heli?8:15;
    target.y=Math.max(target.y,floor+safety);
-   if(heli&&mission==="rescue")target.y=Math.max(target.y,objective?.pos.y+3||floor+5);
+   if(heli&&rescueMode)target.y=Math.max(target.y,objective?.pos.y+3||floor+5);
   }else if(ground){
    target.y=terrainAt(target.x,target.z)+.25;
   }else if(sea){
@@ -100,8 +100,8 @@ function update(ctx){
   const close=distance<stationRadius;
   if(ai.state!=="RETURN"&&ai.state!=="ON STATION")ai.state=close?"ON STATION":"TRANSIT";
   if(close){ai.stationClock+=dt}else ai.stationClock=0;
-  if(ai.stationClock>2&&mission!=="escort")ai.state="ON STATION";
-  const targetScale=close?(mission==="rescue"?.24:.45):1;
+  if(ai.stationClock>2&&!escortMode)ai.state="ON STATION";
+  const targetScale=close?(rescueMode?.24:.45):1;
   const targetSpeed=holdMode?0:(air?(heli?Math.min(max*.15,cruise*.15):cruise*.15):sea?cruise*.24:ground?cruise*.2:1)*targetScale;
   if(u.type==="crew"){
    const follow=player.position.clone().add(new THREE.Vector3((i-1.5)*2,0,7+i*1.5).applyAxisAngle(new THREE.Vector3(0,1,0),playerHeading));
