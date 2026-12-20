@@ -97,7 +97,7 @@ function buildShip(id,a){
 }
 function buildGround(id,a){
  const {THREE,g,p,mesh,mat,vec,tube}=a;
- const metal=mat(0x9ea99a,.45,.52),dark=mat(0x1b211e,.86,.05),rubber=mat(0x141916,.95,.02),glass=new THREE.MeshPhysicalMaterial({color:0x83b5be,roughness:.16,metalness:.2,transparent:true,opacity:.74});
+ const metal=mat(0x9ea99a,.45,.52),dark=mat(0x1b211e,.86,.05),rubber=mat(0x141916,.95,.02),white=mat(0xd8ddd3,.62,.15),glass=new THREE.MeshPhysicalMaterial({color:0x83b5be,roughness:.16,metalness:.2,transparent:true,opacity:.74});
  const parts=[],tracked=["tank","ifv","howitzer","engineering","recovery"].includes(id);
  function box(x,y,z,w,h,d,m){let o=mesh(g,new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parts.push(o);return o}
  // Per-wheel suspension, track guides and detailed hub caps.
