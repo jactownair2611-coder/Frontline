@@ -489,7 +489,7 @@ function makeHeli(id,parent){
     :tilt
      ?[[-7.5,.08,.1,1.45],[-6.1,.48,.42,1.45],[-4.1,.82,.72,1.45],[-1.4,1.0,.85,1.45],[2.0,.96,.82,1.45],[4.7,.62,.55,1.45],[6.4,.2,.21,1.45],[6.9,.06,.08,1.45]]
      :[[-6,.08,.1,1.3],[-5,.25,.24,1.3],[-3.2,.7,.73,1.3],[-1.4,1,.96,1.3],[1.4,.94,.85,1.3],[3,.56,.5,1.3],[4.8,.2,.2,1.45],[5.2,.1,.1,1.45]];
- loft(g,stations,body,24);
+ loft(g,stations,body,36);
  if(scout){
   canopy(g,vec(0,1.58,-2.12),vec(.72,.48,.96));
   [-1,1].forEach(side=>{let pane=mesh(g,new THREE.BoxGeometry(.045,.52,.85),glass);pane.position.set(side*.66,1.5,-2.1)});
@@ -499,8 +499,13 @@ function makeHeli(id,parent){
  }
  loft(g,heavy
   ?[[4.8,.32,.3,1.7],[6,.27,.24,1.72],[8,.18,.16,1.72],[10,.07,.08,1.72]]
-  :[[3.6,.27,.25,1.5],[5,.2,.18,1.5],[8,.12,.1,1.5],[10,.05,.06,1.5]],body,16);
+  :[[3.6,.27,.25,1.5],[5,.2,.18,1.5],[8,.12,.1,1.5],[10,.05,.06,1.5]],body,28);
  fin(g,body);
+ // Small airfoil horizontal stabilizers and tailboom root fairings.
+ for(let side of [-1,1]){
+  const stab=wing(g,side,heavy?3.2:2.5,1.05,.28,.42,heavy?1.72:1.52,body);stab.position.z=8.1;
+  const fairing=mesh(g,new THREE.CapsuleGeometry(.12,.78,4,8),edge);fairing.position.set(side*.72,1.35,5.8);fairing.rotation.z=side*.08;
+ }
  if(tilt){
   [-1,1].forEach(side=>{
    const wingPanel=wing(g,side,p.span*.5,2.6,1.1,.8,2.48,body);wingPanel.userData.primaryWing=true;
@@ -527,19 +532,44 @@ function makeHeli(id,parent){
   }
  }else{
   // Four or five tapered airfoil blades form the main rotor disc.
-  tube(g,vec(0,2,0),vec(0,3.55,0),.12,edge);
-  mesh(mainRotor,new THREE.CylinderGeometry(.42,.42,.24,18),edge).position.y=3.5;
+  tube(g,vec(0,2,0),vec(0,3.56,0),.16,edge);
+  const mastBoot=mesh(mainRotor,new THREE.CylinderGeometry(.48,.56,.25,24),dark);mastBoot.position.y=3.45;
+  const hubCore=mesh(mainRotor,new THREE.CylinderGeometry(.28,.36,.42,20),metal);hubCore.position.y=3.66;
+  const hubCap=mesh(mainRotor,new THREE.SphereGeometry(.28,18,12),edge);hubCap.position.y=3.89;hubCap.scale.y=.62;
+  const swashPlate=mesh(mainRotor,new THREE.TorusGeometry(.49,.065,10,28),metal);swashPlate.position.y=3.34;
   const bladeCount=heavy?5:4,bladeSpan=p.span*.47,rootChord=heavy?1.42:scout?.82:1.15;
   for(let i=0;i<bladeCount;i++){
    const bladeMount=new THREE.Group();mainRotor.add(bladeMount);bladeMount.rotation.y=i*Math.PI*2/bladeCount;
+   const grip=mesh(bladeMount,new THREE.CylinderGeometry(.13,.16,.42,14),metal);grip.rotation.z=Math.PI/2;grip.position.set(.4,3.55,0);
    wing(bladeMount,1,bladeSpan,rootChord,heavy?.42:.32,.12,3.53,body);
-   let tip=mesh(bladeMount,new THREE.BoxGeometry(.12,.045,.3),mat(0xc0b58f,.44,.38));tip.position.set(bladeSpan*.91,3.54,.02);
+   const rootCuff=mesh(bladeMount,new THREE.BoxGeometry(.38,.15,.24),dark);rootCuff.position.set(.42,3.54,0);
+   const pitchLink=tube(bladeMount,vec(.18,3.38,.12),vec(.66,3.52,.12),.025,metal);
+   const balance=mesh(bladeMount,new THREE.SphereGeometry(.085,10,8),metal);balance.position.set(bladeSpan*.86,3.53,.03);
+   let tip=mesh(bladeMount,new THREE.BoxGeometry(.13,.05,.36),mat(0xc0b58f,.44,.38));tip.position.set(bladeSpan*.93,3.54,.02);
   }
   tailRotor.position.set(.15,1.7,9.55);tailRotor.userData.spinAxis="x";
-  for(let i=0;i<4;i++){
-   const a=i*Math.PI/2,b=mesh(tailRotor,new THREE.BoxGeometry(.1,scout?.9:1.06,.075),edge);
-   b.position.y=Math.cos(a)*(scout?.45:.53);b.position.z=Math.sin(a)*(scout?.45:.53);b.rotation.x=-a;
-   let tip=mesh(tailRotor,new THREE.BoxGeometry(.12,.18,.09),mat(0xc0b58f,.44,.38));tip.position.y=Math.cos(a)*.99;tip.position.z=Math.sin(a)*.99;tip.rotation.x=-a;
+  const tailShaft=mesh(g,new THREE.CylinderGeometry(.12,.16,.62,14),metal);tailShaft.rotation.x=Math.PI/2;tailShaft.position.set(.15,1.7,9.14);
+  const tailHub=mesh(tailRotor,new THREE.CylinderGeometry(.24,.28,.34,16),dark);tailHub.rotation.x=Math.PI/2;
+  const tailCap=mesh(tailRotor,new THREE.SphereGeometry(.18,12,10),metal);tailCap.position.x=.2;tailCap.scale.x=.55;
+  function tailBlade(parent,length,rootChord,tipChord){
+   const sections=[0,.18,.38,.62,.82,1],airfoil=[[0,0],[.1,.46],[.32,.78],[.66,.72],[1,0],[.72,-.2],[.34,-.31],[.1,-.1]],vertices=[],indices=[];
+   sections.forEach(t=>{
+    const chord=rootChord+(tipChord-rootChord)*t;
+    airfoil.forEach(([c,h])=>vertices.push(h*.07,t*length,(c-.5)*chord));
+   });
+   for(let r=0;r<sections.length-1;r++)for(let j=0;j<airfoil.length;j++){
+    const n=(j+1)%airfoil.length,a=r*airfoil.length+j,b=r*airfoil.length+n,c=(r+1)*airfoil.length+n,d=(r+1)*airfoil.length+j;
+    indices.push(a,b,c,a,c,d);
+   }
+   const geom=new THREE.BufferGeometry();geom.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));geom.setIndex(indices);geom.computeVertexNormals();
+   return mesh(parent,geom,edge);
+  }
+  const tailBladeCount=4,tailBladeLength=heavy?1.08:scout?.88:1.0;
+  for(let i=0;i<tailBladeCount;i++){
+   const bladeGroup=new THREE.Group();tailRotor.add(bladeGroup);bladeGroup.rotation.x=i*Math.PI/2;
+   const blade=tailBlade(bladeGroup,tailBladeLength,.31,.09);
+   const cuff=mesh(bladeGroup,new THREE.CylinderGeometry(.1,.13,.27,10),metal);cuff.position.y=.13;
+   const tipMark=mesh(bladeGroup,new THREE.BoxGeometry(.12,.08,.13),mat(0xc0b58f,.44,.38));tipMark.position.set(0,tailBladeLength*.94,0);
   }
   rotors.push(mainRotor,tailRotor);
   if(heavy){
@@ -552,10 +582,13 @@ function makeHeli(id,parent){
    addWheel(-2.1,2.6);addWheel(2.1,2.6);addWheel(0,-4.2,.28);
   }else{
    [-1,1].forEach(side=>{
-    gear.push(tube(g,vec(side*.95,.06,-3.5),vec(side*.95,.06,3.8),.09,edge));
-    tube(g,vec(side*.95,.08,-1.8),vec(side*.95,1.05,-1.25),.055,edge);
-    tube(g,vec(side*.95,.08,2.4),vec(side*.95,1.05,1.8),.055,edge);
+    gear.push(tube(g,vec(side*.95,.06,-3.5),vec(side*.95,.06,3.8),.105,edge));
+    tube(g,vec(side*.95,.08,-1.8),vec(side*.95,1.05,-1.25),.065,edge);
+    tube(g,vec(side*.95,.08,2.4),vec(side*.95,1.05,1.8),.065,edge);
+    const skidEnd=mesh(g,new THREE.SphereGeometry(.12,12,8),metal);skidEnd.position.set(side*.95,.06,3.78);
+    for(const z of [-2.8,2.9]){const clamp=mesh(g,new THREE.CylinderGeometry(.16,.16,.12,12),dark);clamp.rotation.x=Math.PI/2;clamp.position.set(side*.95,.06,z)}
    });
+   for(const side of [-1,1])tube(g,vec(side*.95,.12,-.7),vec(-side*.95,.12,1.1),.06,metal);
   }
  }
  g.userData={kind:"heli",rotors,gear,platformId:id};
