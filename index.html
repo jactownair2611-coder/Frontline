@@ -964,7 +964,7 @@ function updateFlight(dt){
    const launchLane=Math.abs(local.x+7.5)<3.4&&local.z>cp.length*.12&&local.z<cp.length*.34;
    if(onDeck&&!flight.carrierLaunched&&!flight.carrierArrested){
     playerModel.position.y=5;flight.vs=0;
-    if(launchLane&&flight.throttle>.55){flight.carrierCatapult=Math.min(1,(flight.carrierCatapult||0)+dt*.9);flight.speed=THREE.MathUtils.damp(flight.speed,profile.cruise*(.18+.7*flight.throttle)+flight.carrierCatapult*profile.cruise*.22,1.8,dt)}
+    if(launchLane&&flight.engineRunning&&!flight.parkingBrake&&flight.throttle>.55){flight.carrierCatapult=Math.min(1,(flight.carrierCatapult||0)+dt*.9);flight.speed=THREE.MathUtils.damp(flight.speed,profile.cruise*(.18+.7*flight.throttle)+flight.carrierCatapult*profile.cruise*.22,1.8,dt)}
     if(local.z>cp.length*.31&&flight.speed>profile.cruise*.58&&flight.throttle>.62){
      flight.carrierLaunched=true;flight.carrierArrested=false;flight.vs=4.2;flight.pitch=Math.max(flight.pitch,.13);flight.speed=Math.max(flight.speed,profile.cruise*.72);addFeed("CATAPULT SHUTTLE · LAUNCH COMPLETE");
     }
