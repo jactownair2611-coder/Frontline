@@ -91,6 +91,15 @@ for (const requiredScript of [
 ]) {
   if (!html.includes(requiredScript)) fail("Required runtime module is not referenced: " + requiredScript);
 }
+for (const requiredFlow of [
+  "function createHomeMarker()", "function setMissionPhase(next)",
+  "function updateMissionDeparture()", "function checkMissionRecovery(dt)",
+  "missionPhase===\"ACTIVE\"", "missionPhase===\"RETURN\"",
+  "flight.startRequested=true", "cp-start-buttons", "cpAdvanced",
+  "requestPointerLock", "function updateCamera()"
+]) {
+  if (!html.includes(requiredFlow)) fail("Required cockpit/mission flow is missing: " + requiredFlow);
+}
 
 if (errors.length) {
   console.error("\nFRONTLINE STATIC SMOKE CHECK FAILED");
