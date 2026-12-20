@@ -48,6 +48,7 @@ function buildShip(id,a){
  const {THREE,g,p,mesh,mat,vec,tube}=a;
  const metal=mat(0xb6c0b1,.42,.58),glass=new THREE.MeshPhysicalMaterial({color:0x82b7c0,roughness:.16,metalness:.25,transparent:true,opacity:.8}),dark=mat(0x27332f,.72,.2),white=mat(0xd0d1c3,.72,.15);
  const parts=[],carrier=id==="carrier"||id==="amphib";
+ if(id==="submarine")return {parts};
  function box(x,y,z,w,h,d,m){let o=mesh(g,new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parts.push(o);return o}
  // Multi-tier bridge with individual window panels and external walkways.
  const baseZ=carrier?-p.length*.2:-p.length*.17,x0=p.span*.2;
