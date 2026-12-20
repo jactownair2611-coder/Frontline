@@ -11,6 +11,7 @@ function setState(ai,state,message,onEvent){ai.state=state;ai.stateTime=0;ai.poi
 function localPoint(carrier,x,y,z){return v3(x,y,z)}
 function wingFold(root,amount){(root.userData.foldPanels||[]).forEach(panel=>{const side=panel.userData.side||1;panel.rotation.z=side*amount*1.12})}
 function setGear(root,visible){(root.userData.gear||[]).forEach(g=>g.visible=visible)}
+function setTailhook(root,visible){if(root.userData.tailhookPivot)root.userData.tailhookPivot.rotation.x=visible?.42:0}
 function animateEngines(root,dt,power){(root.userData.fans||[]).forEach(f=>{f.rotation.z+=dt*(f.userData.rotationSpeed||22)*power})}
 function moveToward(root,target,dt,speed){
  const delta=target.clone().sub(root.position),distance=delta.length();if(distance<.001)return true;
@@ -51,7 +52,7 @@ function tickDeckAircraft({dt,carrier,aircraft,onEvent}){
    if(ai.stateTime>=3.4)setState(ai,"WING_UNFOLD","DECK CREW · WING FOLD LOCKS RELEASED",onEvent);
   }else if(ai.state==="WING_UNFOLD"){
    ai.enginePower=1;animateEngines(root,dt,1);wingFold(root,1-clamp(ai.stateTime/2.8,0,1));
-   if(ai.stateTime>=2.8){wingFold(root,0);ai.taxiPoints=[[ai.startX,deckY+.48,ai.startZ],[ai.startX,deckY+.48,-19],[lane,deckY+.48,-19],[lane,deckY+.48,10],[lane,deckY+.48,p.length*.29]];ai.pointIndex=1;setState(ai,"TAXI_TO_CATAPULT","FLIGHT DECK · TAXIING TO ASSIGNED LAUNCH LANE",onEvent)}
+   if(ai.stateTime>=2.8){wingFold(root,0);ai.taxiPoints=[[ai.startX,deckY+.48,ai.startZ],[ai.startX,deckY+.48,-19],[lane,deckY+.48,-19],[lane,deckY+.48,10],[lane,deckY+.48,p.length*.29]];setState(ai,"TAXI_TO_CATAPULT","FLIGHT DECK · TAXIING TO ASSIGNED LAUNCH LANE",onEvent);ai.pointIndex=1}
   }else if(ai.state==="TAXI_TO_CATAPULT"){
    animateEngines(root,dt,1);const target=localPoint(carrier,...ai.taxiPoints[ai.pointIndex]);
    if(deckSlotFree(root,target,aircraft,8)&&moveToward(root,target,dt,6.2)){ai.pointIndex++;if(ai.pointIndex>=ai.taxiPoints.length)setState(ai,"CATAPULT_READY","FLIGHT DECK · LAUNCH LANE HOLD",onEvent)}
@@ -74,17 +75,17 @@ function tickDeckAircraft({dt,carrier,aircraft,onEvent}){
    animateEngines(root,dt,1);const target=localPoint(carrier,...ai.approach[0]);
    if(airspaceClear(root,target,aircraft,17)&&moveToward(root,target,dt,21))setState(ai,"RECOVERY_APPROACH","AUTONOMOUS FLIGHT · APPROACH PATH JOINED",onEvent);
   }else if(ai.state==="RECOVERY_APPROACH"){
-   animateEngines(root,dt,1);setGear(root,true);const target=localPoint(carrier,...ai.approach[ai.pointIndex]);
+   animateEngines(root,dt,1);setGear(root,true);setTailhook(root,true);const target=localPoint(carrier,...ai.approach[ai.pointIndex]);
    if(moveToward(root,target,dt,ai.pointIndex<2?17:11.5)){ai.pointIndex++;if(ai.pointIndex>=ai.approach.length)setState(ai,"ANGLED_DECK_LANDING","AUTONOMOUS FLIGHT · ANGLED-DECK TOUCHDOWN",onEvent)}
   }else if(ai.state==="ANGLED_DECK_LANDING"){
    animateEngines(root,dt,clamp(1-ai.stateTime*.42,.18,1));const target=localPoint(carrier,lane(0),deckY+.48,-1.5);
-   if(deckSlotFree(root,target,aircraft,7)&&moveToward(root,target,dt,7.2)){root.position.copy(target);root.rotation.y=0;root.rotation.x=0;traffic.recoveryOwner=null;setState(ai,"DECK_CLEAR","FLIGHT DECK · TOUCHDOWN COMPLETE, CLEARING LANDING AREA",onEvent)}
+   if(deckSlotFree(root,target,aircraft,7)&&moveToward(root,target,dt,7.2)){root.position.copy(target);root.rotation.y=0;root.rotation.x=0;setTailhook(root,false);traffic.recoveryOwner=null;setState(ai,"DECK_CLEAR","FLIGHT DECK · TOUCHDOWN COMPLETE, CLEARING LANDING AREA",onEvent)}
   }else if(ai.state==="DECK_CLEAR"){
    animateEngines(root,dt,clamp(1-ai.stateTime*.5,.1,1));const target=localPoint(carrier,ai.parkX,deckY+.48,ai.parkZ);
    if(deckSlotFree(root,target,aircraft,8)&&moveToward(root,target,dt,4.8)){root.position.copy(target);root.rotation.y=0;setState(ai,"PARKED","FLIGHT DECK · AIRCRAFT PARKED AND FOLDING",onEvent)}
   }else if(ai.state==="PARKED"){
    ai.enginePower=Math.max(0,ai.enginePower-dt*.55);animateEngines(root,dt,ai.enginePower);wingFold(root,clamp(ai.stateTime/2.4,0,1));
-   if(ai.stateTime>ai.turnaroundDelay&&traffic.launchOwner===null){ai.cycles=(ai.cycles||0)+1;ai.pointIndex=0;setState(ai,"COLD_START","FLIGHT DECK · NEXT SORTIE CYCLE PREPARING",onEvent)}
+   if(ai.stateTime>ai.turnaroundDelay&&traffic.launchOwner===null&&traffic.recoveryOwner===null){ai.cycles=(ai.cycles||0)+1;ai.pointIndex=0;setState(ai,"COLD_START","FLIGHT DECK · NEXT SORTIE CYCLE PREPARING",onEvent)}
   }
   root.userData.deckAIStatus=ai.state;
  });
@@ -92,11 +93,11 @@ function tickDeckAircraft({dt,carrier,aircraft,onEvent}){
 function tickServiceTraffic({dt,carrier,aircraft=[]}){
  carrier.traverse(o=>{
   const route=o.userData?.deckRoute;if(!route)return;
-  route.phase=(route.phase+dt*route.speed)%route.points.length;
-  const index=Math.floor(route.phase),t=route.phase-index,a=route.points[index],b=route.points[(index+1)%route.points.length];
+  const nextPhase=(route.phase+dt*route.speed)%route.points.length;
+  const index=Math.floor(nextPhase),t=nextPhase-index,a=route.points[index],b=route.points[(index+1)%route.points.length];
   const target=v3(a[0]+(b[0]-a[0])*t,carrier.userData.deckY||2.23,a[1]+(b[1]-a[1])*t);
   const blocked=aircraft.some(root=>DECK_STATES.has(root.userData.deckAI?.state)&&root.position.distanceTo(target)<8);if(blocked)return;
-  o.position.x=target.x;o.position.z=target.z;o.rotation.y=Math.atan2(-(b[0]-a[0]),-(b[1]-a[1]));
+  route.phase=nextPhase;o.position.x=target.x;o.position.z=target.z;o.rotation.y=Math.atan2(-(b[0]-a[0]),-(b[1]-a[1]));
   o.traverse(w=>{if(w.userData?.motionWheel)w.rotation.x+=dt*route.speed*7});
  });
 }
@@ -114,7 +115,7 @@ window.FRONTLINE_CARRIER_OPS={tick,initialize({carrier,aircraft,deckY,profile}){
    parkX:index===0?14:-14,parkZ:index===0?-29:-31,recoveryOffset:index===0?-2.2:2.2,
    turnaroundDelay:20+index*6,enginePower:0,cycles:0};
   root.userData.deckAI=ai;wingFold(root,1);setGear(root,true);
-  root.position.set(ai.startX,deckY+.48,ai.startZ);root.rotation.set(0,0,0);
+  root.position.set(ai.startX,deckY+.48,ai.startZ);root.rotation.set(0,Math.PI,0);
  });
 }};
 })();
