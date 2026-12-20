@@ -170,7 +170,7 @@ function makePlane(id,parent){
  let stations=shape.stations||(large?[[-18,.15,.15,1.2],[-14,.65,.55,1.2],[-8,1.2,.92,1.2],[0,1.45,1.08,1.2],[9,1.1,.86,1.2],[15,.55,.46,1.2],[18,.1,.12,1.2]]:[[-8,.08,.1,1],[-7,.27,.26,1],[-5,.48,.42,1],[-2,.66,.56,1],[2,.62,.49,1],[5,.38,.31,1],[7,.1,.11,1]]);
  loft(g,stations,body,32);
  let span=p.span/2,wingSpec=shape.wing||{root:large?7:4.5,tip:id==="interceptor"?.8:large?3.1:1.1,sweep:id==="interceptor"?3.9:2.6,y:.85};
- [-1,1].forEach(side=>{let w=wing(g,side,span,wingSpec.root,wingSpec.tip,wingSpec.sweep,wingSpec.y,body);w.userData.primaryWing=true});
+ let primaryWings=[];[-1,1].forEach(side=>{let w=wing(g,side,span,wingSpec.root,wingSpec.tip,wingSpec.sweep,wingSpec.y,body);w.userData.primaryWing=true;w.userData.side=side;primaryWings.push(w)});
  let tail=shape.tail||{span:3.2,root:2.4,tip:.8,sweep:1.1,y:1,z:0};
  [-1,1].forEach(side=>{let t=wing(g,side,tail.span,tail.root,tail.tip,tail.sweep,tail.y,body);t.position.z=tail.z||0;t.userData.horizontalTail=true});
  if(!["fighter","interceptor","strike"].includes(id))fin(g,body);
@@ -188,7 +188,7 @@ function makePlane(id,parent){
  let flapSpan=shape.flapSpan||p.span*.18,flaps=[-1,1].map(side=>{let f=wing(g,side,flapSpan,1.65,.72,.62,.74,edge);f.position.z=1.1;return f});
  // Fictional support and observation pods only; no functional weapons or targeting.
  let stores=[];let cfg=STORES[store]||STORES.sensor;[-1,1].forEach(side=>{let pod=mesh(g,new THREE.CylinderGeometry(.14,.17,1.55,12),mat(0x737c6b,.5,.35));pod.rotation.x=Math.PI/2;pod.position.set(side*2.5,.15,.6);stores.push(pod)});
- g.userData={kind:"air",flaps,gear,rotors:[],stores,modelProfile:id};
+ g.userData={kind:"air",flaps,gear,rotors:[],stores,modelProfile:id,wings:primaryWings};
  addAirframeDetail(g,id,p,body,edge,glass);
  g.userData.authored=window.FRONTLINE_AIRCRAFT_LIBRARY?.build?.(id,{THREE,g,p,body,edge,glass,mesh,mat,vec,tube,wing,canopy,loft})||null;
  return g;
@@ -672,7 +672,7 @@ function updateFlight(dt){
   let autoForward;
   if(avionics.alt){
    const altitudeError=avionics.targetAltitude-playerModel.position.y;
-   flight.collective=clamp(flight.collective+clamp(altitudeError*.0012-(flight.vs||0)*.004,-.018,.018),0,1);
+   flight.collective=clamp(flight.collective+clamp(altitudeError*.035-(flight.vs||0)*.12,-.12,.12)*dt,0,1);
   }
   result=window.FRONTLINE_DYNAMICS.rotorcraft(flight,{pitch:pitchInput,roll:rollInput,yaw:autoYaw||yawInput,forwardSpeed:autoForward},{...profile},dt,environment);
   playerModel.position.x+=result.dx;playerModel.position.y+=result.dy*dt;playerModel.position.z+=result.dz;
@@ -724,6 +724,7 @@ function updateFlight(dt){
  if(air||heli){playerModel.rotation.order="YXZ";playerModel.rotation.set(flight.pitch,flight.heading,flight.roll)}
  if(playerModel.userData.gear)playerModel.userData.gear.forEach(o=>o.visible=gearDown);
  if(playerModel.userData.flaps)playerModel.userData.flaps.forEach(o=>o.rotation.x=flapsDown?-.2:0);
+ if(playerModel.userData.wings){const flex=clamp(((flight.gLoad||1)-1)*.018,-.018,.065);playerModel.userData.wings.forEach(w=>{w.rotation.z=w.userData.side*flex})}
  if(playerModel.userData.rotors)playerModel.userData.rotors.forEach((r,i)=>{r.rotation.y+=dt*(heli?34*(flight.rotorRpm||1):14);if(i===1&&heli)r.rotation.x+=dt*22});
  if(playerModel.userData.platformDetail?.parts){
   const flex=clamp((flight.gLoad||1)-1,-.6,2)*.012;
