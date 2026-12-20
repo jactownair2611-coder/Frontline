@@ -205,7 +205,17 @@ function makePlane(id,parent){
  let flapSpan=shape.flapSpan||p.span*.18,flaps=[-1,1].map(side=>{let f=wing(g,side,flapSpan,1.65,.72,.62,.74,edge);f.position.z=1.1;return f});
  // Fictional support and observation pods only; no functional weapons or targeting.
  let stores=[];let cfg=STORES[store]||STORES.sensor;[-1,1].forEach(side=>{let pod=mesh(g,new THREE.CylinderGeometry(.14,.17,1.55,12),mat(0x737c6b,.5,.35));pod.rotation.x=Math.PI/2;pod.position.set(side*2.5,.15,.6);stores.push(pod)});
- g.userData={kind:"air",flaps,gear,rotors:[],stores,modelProfile:id,wings:primaryWings};
+ const ailerons=[];
+ [-1,1].forEach(side=>{
+  const pivot=new THREE.Group();g.add(pivot);pivot.position.set(side*span*.34,.91,1.65);
+  const panel=mesh(pivot,new THREE.BoxGeometry(Math.max(.72,span*.14),.055,1.28),edge);panel.position.x=side*span*.055;panel.position.z=.02;
+  ailerons.push({pivot,side});
+ });
+ const elevatorPivot=new THREE.Group();g.add(elevatorPivot);elevatorPivot.position.set(0,shape.tail?.y||1,shape.tail?.z||5.8);
+ const elevator=mesh(elevatorPivot,new THREE.BoxGeometry(Math.max(1.8,p.span*.31),.055,.72),edge);elevator.position.z=.42;
+ const rudderPivot=new THREE.Group();g.add(rudderPivot);rudderPivot.position.set(0,2.05,5.3);
+ const rudder=mesh(rudderPivot,new THREE.BoxGeometry(.075,1.35,.88),edge);rudder.position.y=.42;
+ g.userData={kind:"air",flaps,gear,rotors:[],stores,modelProfile:id,wings:primaryWings,controlSurfaces:{ailerons,elevatorPivot,rudderPivot}};
  addAirframeDetail(g,id,p,body,edge,glass);
  g.userData.authored=window.FRONTLINE_AIRCRAFT_LIBRARY?.build?.(id,{THREE,g,p,body,edge,glass,mesh,mat,vec,tube,wing,canopy,loft})||null;
  return g;
@@ -820,6 +830,12 @@ function updateFlight(dt){
  if(air||heli){playerModel.rotation.order="YXZ";playerModel.rotation.set(flight.pitch,flight.heading,flight.roll)}
  if(playerModel.userData.gear)playerModel.userData.gear.forEach(o=>o.visible=gearDown);
  if(playerModel.userData.flaps)playerModel.userData.flaps.forEach(o=>o.rotation.x=flapsDown?-.2:0);
+ if(playerModel.userData.controlSurfaces){
+  const cs=playerModel.userData.controlSurfaces;
+  cs.ailerons.forEach(a=>{a.pivot.rotation.z=THREE.MathUtils.damp(a.pivot.rotation.z,a.side*clamp(flight.roll,-1,1)*.22,7,dt)});
+  cs.elevatorPivot.rotation.x=THREE.MathUtils.damp(cs.elevatorPivot.rotation.x,clamp(flight.pitch,-.5,.5)*.3,6,dt);
+  cs.rudderPivot.rotation.y=THREE.MathUtils.damp(cs.rudderPivot.rotation.y,clamp(flight.sideslip||0,-.5,.5)*.65,5,dt);
+ }
  if(playerModel.userData.wings){const flex=clamp(((flight.gLoad||1)-1)*.018,-.018,.065);playerModel.userData.wings.forEach(w=>{w.rotation.z=w.userData.side*flex})}
  if(playerModel.userData.rotors)playerModel.userData.rotors.forEach((r,i)=>{r.rotation.y+=dt*(heli?34*(flight.rotorRpm||1):14);if(i===1&&heli)r.rotation.x+=dt*22});
  if(playerModel.userData.platformDetail?.parts){
