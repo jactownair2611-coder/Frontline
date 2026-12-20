@@ -15,7 +15,7 @@ function tick({dt,elapsed,player,agents,flight}){
    const base=root.userData._motionBase||(root.userData._motionBase={x:root.rotation.x,z:root.rotation.z,y:root.position.y});
    const sea=window.FRONTLINE_SIM?.environment?.().seaState??.25,phase=elapsed*(.45+sea*.8)+(isPlayer?0:root.id*.03);
    root.rotation.x=base.x+Math.sin(phase)*(.008+sea*.035);root.rotation.z=base.z+Math.sin(phase*.71)*(.012+sea*.045);root.position.y=base.y+Math.sin(phase*1.3)*(.025+sea*.12);
-   root.traverse(o=>{if(o.userData?.motionPropeller)o.rotation.y+=dt*(2+Math.max(0,speed)*.18)});
+   root.traverse(o=>{if(o.userData?.motionPropeller)o.rotation.x+=dt*(2+Math.max(0,speed)*.18)});
   }
  });
 }
