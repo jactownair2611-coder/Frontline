@@ -18,10 +18,14 @@ function update(ctx){
   const sea=kind==="ship"||kind==="sub";
   const ground=kind==="ground";
   const cfg=vehicles[root.userData.platformId]||vehicles[u.platformId]||{};
+  const escortMode=escortMode||ai.command==="ESCORT";
+  const rescueMode=rescueMode||ai.command==="RESCUE";
+  const holdMode=ai.command==="HOLD";
   const cruise=cfg.cruise||22,max=cfg.max||cruise*1.5;
   let target=new THREE.Vector3(),role="ROUTE SUPPORT",stationRadius=air?16:sea?22:10;
   let orbit=18,objective=null;
-  if(mission==="escort"){
+  if(holdMode){role="STATION KEEP";target.copy(root.position);stationRadius=100}
+  else if(escortMode){
    role=i===0?"LEAD NAVIGATOR":i===1?"LEFT WING ESCORT":"TRAIL ESCORT";
    let offsets=[{x:0,z:-16},{x:-13,z:11},{x:13,z:20},{x:0,z:32}];
    let off=rotate(offsets[i%offsets.length],playerHeading);
@@ -86,7 +90,7 @@ function update(ctx){
    if(dist>0.01&&dist<min){diff.normalize().multiplyScalar((min-dist)/min);avoid.add(diff)}
   });
   const playerDiff=root.position.clone().sub(player.position),playerDistance=playerDiff.length();
-  if(mission!=="escort"&&playerDistance>0.01&&playerDistance<(air?13:sea?17:7)){
+  if(!escortMode&&playerDistance>0.01&&playerDistance<(air?13:sea?17:7)){
    avoid.add(playerDiff.normalize().multiplyScalar(.8));
   }
   if(avoid.lengthSq()>0)target.add(avoid.multiplyScalar(9));
@@ -98,7 +102,7 @@ function update(ctx){
   if(close){ai.stationClock+=dt}else ai.stationClock=0;
   if(ai.stationClock>2&&mission!=="escort")ai.state="ON STATION";
   const targetScale=close?(mission==="rescue"?.24:.45):1;
-  const targetSpeed=(air?(heli?Math.min(max*.15,cruise*.15):cruise*.15):sea?cruise*.24:ground?cruise*.2:1)*targetScale;
+  const targetSpeed=holdMode?0:(air?(heli?Math.min(max*.15,cruise*.15):cruise*.15):sea?cruise*.24:ground?cruise*.2:1)*targetScale;
   if(u.type==="crew"){
    const follow=player.position.clone().add(new THREE.Vector3((i-1.5)*2,0,7+i*1.5).applyAxisAngle(new THREE.Vector3(0,1,0),playerHeading));
    root.position.lerp(follow,Math.min(1,dt*.8));root.rotation.y=Math.atan2(player.position.x-root.position.x,player.position.z-root.position.z);
