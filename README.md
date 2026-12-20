@@ -158,3 +158,28 @@ The oversized centered deployment card has been replaced with a compact responsi
 
 These are still procedural Three.js assets, not professionally authored high-polygon or scan-based GLB models. Wheel/gear movement, rotor animation, propeller rotation and suspension remain simplified game simulations. The new menu and geometry changes have passed static JavaScript checks and GitHub Actions smoke checks; they still require hands-on browser testing across platforms and screen sizes.
 
+## Vehicle startup, free-look and return-to-base flow
+
+The deployment flow now uses explicit cold-start and recovery phases rather than placing every platform in a running, mission-active state.
+
+### Deployment and startup
+- Aircraft spawn on the generated airfield runway, or on the carrier deck for the carrier operation. Helicopters and survey drones spawn near the airfield operating area; ground vehicles spawn at the land base; surface ships and submarines begin at the maritime starting area.
+- Vehicles spawn stopped with the engine off. Battery, fuel-pump and hydraulic systems begin off; parking brakes or anchors begin secured.
+- Complete the startup sequence from the compact cockpit panel: **1 / POWER**, **2 / FUEL**, **3 / HYDRAULICS**, then **4 / ENGINE START**. The starter runs a short spool-up before the engine reaches idle.
+- Release the parking brake or raise the anchor before departing. Carrier aircraft also need the engine running, brake released, launch-lane alignment and sufficient throttle before the catapult shuttle will accelerate them.
+
+### Looking around and controls
+- Click the main simulation view to capture the mouse and look around from the cockpit, vehicle cab or ship bridge.
+- Press **F2** to toggle mouse capture and release the cursor for cockpit buttons; press **Home** to recenter the view.
+- Press **C** or use the systems button to expand the advanced avionics panel. It is collapsed by default so it does not cover the view.
+- **V** toggles cockpit/chase view, **P** toggles the parking brake or anchor, **G** controls gear / ballast / anchoring where applicable, and **B** controls flaps / stabilizer / traction configuration.
+- Flight controls: **W/S** pitch, **A/D** roll, **Q/E** yaw, **Shift/Ctrl** throttle. Helicopter and drone collective uses **R/F**. Ground and surface-ship throttle uses **W/S** and steering uses **A/D**; submarine depth uses **R/F**.
+
+### Mission and recovery
+- The mission clock and three objectives activate only after the vehicle leaves its starting area.
+- Completing all three objectives changes the operation to **RETURN TO BASE** rather than ending the mission immediately. A green home marker and an **H** cue on the radar guide the return.
+- Normal aircraft must return to the home runway, slow down, lower gear and secure the aircraft. Carrier aircraft must complete carrier recovery and be captured by an arresting wire.
+- Helicopters/survey drones, ground vehicles, ships and submarines must return to their starting home area and secure/stop the vehicle before the successful debrief is awarded.
+- The timer runs during the mission and return phases, not while the player is completing the cold-start sequence at base.
+
+**Validation boundary:** the startup, camera, mission-phase and recovery changes have passed static JavaScript checks; they have not yet been live-playtested across every platform. Carrier launch/recovery, landing thresholds, runway alignment and vessel berthing still need hands-on tuning. The physical cockpit and model geometry remain procedural approximations, not professionally authored simulation assets.
