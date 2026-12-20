@@ -29,35 +29,37 @@ Aircraft-specific geometry is maintained separately in [aircraft-library.js](./a
 - **Longreach tanker/service aircraft:** visual-only hose fairings, support pods and service fittings.
 - **Beacon airborne coordination aircraft:** large dorsal radome, command glazing and external antenna details.
 
-The model builders create original, hand-authored Three.js geometry at runtime. They are not imported GLB/Blender asset packs or scanned production models; a later asset-art pass can replace individual parts without changing the aircraft definitions.
+Vehicle-family detailing is maintained in [platform-detail-library.js](./platform-detail-library.js). Helicopters add engine/transmission housings, rotor-head and swashplate fittings, cabin glazing, landing gear and rescue equipment. Ships add tiered bridges, walkways, radomes, lifeboats and deck-edge details. Ground platforms add suspension and wheel assemblies, track rollers, hub caps, grilles, vision blocks and exterior service panels.
+
+The builders create original procedural Three.js geometry at runtime. They are more detailed than the original blocky meshes, but are not imported PBR/GLB asset packs, scanned vehicles or individually sculpted DCS-quality production models.
 
 ## Aircraft-specific cockpit suites
 
-The cockpit layouts are defined in [cockpit-suites.js](./cockpit-suites.js). Major aircraft now receive different instrument arrangements, control hardware and display identities:
+The layouts are defined in [cockpit-suites.js](./cockpit-suites.js). Major aircraft have different screen arrangements, flight-deck hardware, standby gauges and instrument identities:
 
-- **Fighter / interceptor:** compact glass cockpit, HUD combiner, central control stick and flight-status displays.
-- **Bomber:** long-range multi-crew navigation screens, yoke controls, additional crew display and fuel-planning controls.
-- **Transport:** dual-pilot display layout, dual yokes, cabin/airframe controls and cargo-ramp switch.
-- **Trainer:** tandem dual-control panel, round standby-gauge cluster and instructor-assist controls.
-- **Maritime patrol:** route and weather/survey displays with sensor controls.
-- **Tanker/service aircraft:** long-range support-management displays and fuel-balance panel.
-- **Airborne coordination aircraft:** airspace overview, coordination link and multi-screen crew layout.
+- **Fighter / interceptor:** compact HUD glass cockpit and central control stick.
+- **Bomber:** multi-crew long-range navigation displays and yoke controls.
+- **Transport:** dual-pilot display arrangement, dual yokes and cabin/cargo controls.
+- **Trainer:** tandem controls and round standby-gauge cluster.
+- **Maritime patrol:** route, weather and survey displays.
+- **Tanker/service aircraft:** long-range support and fuel-management suite.
+- **Airborne coordination:** airspace overview and multi-screen crew layout.
 
-The common clickable avionics panel has 28 shared controls and each major cockpit adds its own four function-specific controls. Pages include PFD, navigation, engine, systems, fuel and checklist displays. Depending on aircraft, the additional controls include HUD brightness, pitot heat, canopy heat/latch, cabin pressurization, APU, de-icing, fuel balance, cargo ramp, weather display, survey sensor, instructor assist, data link and service-panel monitoring.
+The cockpit has 32 shared controls plus four aircraft-specific controls for each major cockpit. The extra controls include HUD brightness, pitot heat, canopy controls, cabin pressurization, APU, de-icing, fuel balance, cargo ramp, weather display, survey sensor, instructor assist and data link. The shared panel also has friendly-support orders: hold position, rejoin formation, assist rescue, and resume assigned routes. Buttons change simulation state and instrument indications rather than acting as decoration.
 
-The buttons update simulation state and instrument indications. They are not decorative. In the cockpit, the mouse is available to use the buttons. Click the game view for mouse-look and press **F2** to release pointer-lock again without pausing.
+In cockpit view, the mouse remains available for buttons. Click the game view for mouse-look; press **F2** to release pointer-lock without pausing.
 
 ## Flight and vehicle handling
 
-The simplified simulation models differ by platform:
+FRONTLINE uses a separate [flight-dynamics.js](./flight-dynamics.js) module and a fixed 60 Hz simulation step with bounded catch-up. The newer simulation is more detailed than the original arcade response:
 
-- **Aircraft:** throttle and engine response, lift/drag, approximate angle of attack, pitch, roll, yaw, trim, gear/flap drag, fuel use and low-speed/stall indications.
-- **Helicopters:** collective, cyclic attitude, rotor RPM/governor, approximate rotor inertia, translational lift and ground effect.
-- **Ships:** acceleration inertia, rudder/heading guidance, anchor control and wave motion.
-- **Submarine:** depth movement, depth hold, ballast state and course guidance.
-- **Ground vehicles:** steering, speed hold, parking brake, traction mode and terrain-following movement.
+- **Fixed-wing aircraft:** air-density falloff with altitude, dynamic-pressure scaling, lift-coefficient / angle-of-attack response, induced and parasite drag, flap and gear drag, stall-speed changes, bank-induced lift loss, roll and pitch inertia, coordinated-turn response, trim, vertical acceleration, G-load indications, wind drift and light turbulence.
+- **Helicopters / quad-rotors:** rotor RPM spool and governor response, collective authority, rotor inertia approximation, vertical acceleration, cyclic pitch/roll, lateral velocity, translational lift and ground-effect changes.
+- **Ships:** throttle inertia, rudder response, anchor behavior, lateral drift and low-frequency wave motion.
+- **Submarines:** depth-rate control, depth hold and ballast state.
+- **Ground vehicles:** acceleration/braking response, steering authority based on speed, traction limits and suspension motion.
 
-These are original game-simulation approximations, not certified flight dynamics, real aircraft procedures or full naval hydrodynamics.
+These remain custom browser-simulation approximations, not a full validated six-degree-of-freedom flight model, professional-grade systems simulation or certified procedure trainer.
 
 ## Theatres and missions
 
@@ -67,9 +69,11 @@ Mission profiles include patrol, reconnaissance, convoy escort, search and rescu
 
 ## Friendly AI and progression
 
-Friendly aircraft, helicopters, ships, ground vehicles and crew are assigned mission-dependent roles. They can transit to assigned sectors, orbit or hold on station, fly lead/trail escort positions, support rescue exercises, patrol survey sectors and report their observations. This is lightweight browser-game AI, not a full multi-agent planning system.
+Friendly support logic is separated into [mission-ai.js](./mission-ai.js). Agents use mission-state planning, role/task assignment, speed and turn limits, transit and station-keeping states, orbit/loiter points, terrain-clearance targets, local separation behavior and periodic observation reports. Missions can assign escort, patrol, reconnaissance, maritime observation, rescue support, logistics convoy and carrier-deck support roles. Cockpit commands let you order units to hold, rejoin, assist rescue or resume their assigned mission routes.
 
-Mission progression is saved in browser `localStorage`.
+Training drones navigate between survey sectors and maintain separation rather than relying on a single random orbit. The AI is more structured, but does not yet perform full pathfinding around every obstacle or DCS-level autonomous planning.
+
+Mission progression is saved in browser \`localStorage\`.
 
 ## Controls
 
@@ -79,6 +83,7 @@ Mission progression is saved in browser `localStorage`.
 - **Shift / Ctrl:** throttle.
 - **R / F:** helicopter collective or submarine depth.
 - **G / B:** landing gear or surface brake / high-lift or auxiliary mode.
+- **Cockpit AI buttons:** hold the support group, rejoin formation, assist rescue, or resume assigned routes.
 - **V:** cockpit / external chase view.
 - **Click the game view:** enable mouse-look / pointer-lock.
 - **F2:** release pointer-lock without pausing in cockpit view.
@@ -93,6 +98,7 @@ FRONTLINE is a fictional, non-graphic simulation. It does not include functional
 
 - Standalone browser game; no build step or API key.
 - Three.js r128 is loaded from a CDN.
-- Aircraft geometry and cockpit profiles are separate JavaScript modules.
-- Campaign data uses browser `localStorage`.
-- Live browser gameplay and visual quality assurance are still needed after the latest model/cockpit pass.
+- Aircraft geometry, platform details, cockpit profiles, flight dynamics and mission AI are separate JavaScript modules.
+- Physics advances on a fixed 60 Hz step to reduce frame-rate-dependent behavior.
+- Campaign data uses browser \`localStorage\`.
+- Static syntax checks and model-builder smoke checks pass; live browser handling, performance and visual QA are still needed.
