@@ -383,7 +383,23 @@ function addHUD(){let status=$("status");if(!$("vehicleRead")){let a=document.cr
  if(!$("missionName")){let d=document.createElement("div");d.innerHTML="<div id='missionName' style='font:9px ui-monospace,monospace;color:#d9e7ca;margin-bottom:4px'>OPERATION WATCHLINE</div><div id='missionBrief' class='muted' style='font-size:8px'>MISSION BRIEF</div><div id='worldName' style='font:8px ui-monospace,monospace;color:#a8b5a5;margin-top:5px'>THEATRE</div>";$("objective").insertBefore(d,$("objective").children[1])}
  if(!$("systems")){let el=document.createElement("div");el.id="systems";el.style.cssText="font:8px ui-monospace,monospace;color:#a9c49e;margin-top:6px";$("playercard").appendChild(el)}
 }
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock?.getDelta()||0,.04);if(running&&!paused&&!matchEnded){elapsed+=dt;timeLeft-=dt;updateFlight(dt);updateDrones(dt);updateFriendlies(dt);updateObjectives(dt);updateHUD();updateAvionicsHUD();updateRadar();if(timeLeft<=0)endMission(false)}if(renderer&&scene&&camera)renderer.render(scene,camera)}
+let simulationAccumulator=0;
+function animate(){
+ requestAnimationFrame(animate);
+ const frameDelta=Math.min(clock?.getDelta()||0,.12);
+ if(running&&!paused&&!matchEnded){
+  simulationAccumulator=Math.min(.12,simulationAccumulator+frameDelta);
+  const fixed=1/60;let steps=0;
+  while(simulationAccumulator>=fixed&&steps<5&&!matchEnded){
+   elapsed+=fixed;timeLeft-=fixed;
+   updateFlight(fixed);updateDrones(fixed);updateFriendlies(fixed);updateObjectives(fixed);
+   simulationAccumulator-=fixed;steps++;
+  }
+  updateHUD();updateAvionicsHUD();updateRadar();
+  if(timeLeft<=0&&!matchEnded)endMission(false);
+ }else simulationAccumulator=0;
+ if(renderer&&scene&&camera)renderer.render(scene,camera);
+}
 
 /* FRONTLINE SYSTEMS MILESTONE — detailed subassemblies, live avionics and coordinated support AI. */
 let avionics={page:"PFD",ap:false,hdg:false,alt:false,nav:false,targetHeading:0,targetAltitude:100,battery:true,lights:true,antiIce:false,hydraulic:true,fuelPump:true,rotorGovernor:true,radio:true,reportClock:0};
@@ -594,7 +610,7 @@ function improvedUpdateCockpit(){
  let sp=Math.round(flight.speed),alt=Math.round(playerModel.position.y),hdg=Math.round((flight.heading*180/Math.PI)+360)%360,thr=Math.round(flight.throttle*100),vs=flight.vs||0;
  let nav=objectives.filter(o=>!o.done),next=nav[0],dist=next?Math.round(playerModel.position.distanceTo(next.pos)):0,bearing=next?Math.round((Math.atan2(-(next.pos.x-playerModel.position.x),-(next.pos.z-playerModel.position.z))*180/Math.PI+360)%360):0;
  let title=avionics.page,lines=[];
- if(title==="PFD")lines=["IAS  "+sp+" SIM","ALT  "+Math.abs(alt)+" M","HDG  "+String(hdg).padStart(3,"0")+"°","V/S  "+vs.toFixed(1)+" M/S","TRIM "+Math.round((flight.trim||0)*100)+" · "+(flight.stall?"STALL":"NORMAL")];
+ if(title==="PFD")lines=["IAS  "+sp+" SIM","ALT  "+Math.abs(alt)+" M","HDG  "+String(hdg).padStart(3,"0")+"°","V/S  "+vs.toFixed(1)+" M/S","AOA "+((flight.angleOfAttack||0)*57.3).toFixed(1)+"° · "+(flight.gLoad||1).toFixed(1)+" G"];
  else if(title==="NAV")lines=["NEXT "+(next?next.name:"ROUTE COMPLETE"),"RANGE "+dist+" M","BRG   "+String(bearing).padStart(3,"0")+"°","NAV   "+(avionics.nav?"TRACK":"STANDBY"),"SURVEY "+(flight.surveySensor?"ACTIVE":"STANDBY")];
  else if(title==="ENG")lines=["THROTTLE "+thr+" %","ENGINE "+Math.round(flight.engine*100)+" %","STATUS "+(flight.engineRunning?"RUNNING":"SHUTDOWN"),"ROTOR "+Math.round((flight.rotorRpm||0)*100)+" %","POWER "+(flight.electrical?"AVAILABLE":"OFF")];
  else if(title==="SYS")lines=["HYD "+(avionics.hydraulic?"PRESSURIZED":"LOW PRESSURE"),"CABIN "+(flight.pressurization?"PRESS AUTO":"STANDBY"),"APU "+(flight.apu?"AVAILABLE":"OFF"),"PITOT "+(flight.pitotHeat?"HEAT ON":"HEAT OFF"),"DE-ICE "+(flight.deice?"ON":"OFF")];
