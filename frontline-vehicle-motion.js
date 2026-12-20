@@ -5,6 +5,7 @@ function tick({dt,elapsed,player,agents,flight}){
  (agents||[]).forEach(a=>{if(a?.root)actors.push({root:a.root,speed:a.ai?.speed||a.speed||12,player:false})});
  actors.forEach(({root,speed,player:isPlayer})=>{
   const kind=root.userData?.kind;
+  if(kind==="air")root.userData?.fans?.forEach(f=>{f.rotation.z+=dt*(speed>0?28:5)});
   if(kind==="ground"){
    root.traverse(o=>{if(o.userData?.motionWheel)o.rotation.x+=speed*.22*dt});
    const base=root.userData._motionBase||(root.userData._motionBase={x:root.rotation.x,z:root.rotation.z});
