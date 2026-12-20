@@ -86,3 +86,10 @@ These additions are early functional systems, not a finished carrier simulator o
 ## Master design document
 
 The complete product vision, architecture proposal, mission framework, system specifications, roadmap, and test/acceptance plan are in [docs/MASTER_DESIGN_DOCUMENT.md](./docs/MASTER_DESIGN_DOCUMENT.md).
+
+
+## Operation selection update
+
+The command screen now includes four selectable operation briefing cards: Carrier Strike Group Defense, Air Superiority Over the Strait, Coastal Amphibious Assault, and Armored Valley Push. Selecting a card synchronizes the existing operation selector and recommended platform, then displays the scenario description and its current three-sector/time-limit success and failure conditions. The hangar wording now clearly identifies the existing support-module configuration as a support fit, not a functional weapon-station editor.
+
+This update improves the deployment flow and mission briefing UX; it does not claim that the four scenarios yet have unique authored battlefields, functional weapon systems, dynamic enemy waves, or fully independent objective logic. FRONTLINE remains a fictional, non-graphic simulation focused on navigation, platform operation, logistics, rescue, and abstract control-zone objectives.
