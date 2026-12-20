@@ -383,7 +383,7 @@ function makePlane(id,parent,options={}){
   if(engineType==="pusher-prop"||engineType==="tractor-prop"){
    const radius=shape.propRadius||.2;
    const nacelle=loft(fan,[[-.9,.1,.1,0],[-.62,radius*.9,radius*.9,0],[.45,radius,radius,0],[.7,radius*.72,radius*.72,0]],edge,18);
-   const prop=new THREE.Group();fan.add(prop);prop.position.z=engineType==="tractor-prop"?-.72:.88;
+   const prop=new THREE.Group();fan.add(prop);prop.position.z=engineType==="tractor-prop"?-.72:.88;fan.userData.rotorAssembly=prop;
    const hub=mesh(prop,new THREE.SphereGeometry(radius*.42,14,10),mat(0xb5beb2,.35,.62));
    const spinner=mesh(prop,new THREE.ConeGeometry(radius*.48,radius*.95,16),edge);spinner.rotation.x=engineType==="tractor-prop"?Math.PI/2:-Math.PI/2;
    spinner.position.z=engineType==="tractor-prop"?-.22:.22;
@@ -402,7 +402,7 @@ function makePlane(id,parent,options={}){
    const radius=shape.engineRadius||Math.max(.28,Math.min(.58,p.size*.25));
    loft(fan,[[-2.08,radius*.52,radius*.52,0],[-1.78,radius*.91,radius*.91,0],[-1.35,radius,radius,0],[1.25,radius,radius,0],[1.86,radius*.84,radius*.84,0],[2.05,radius*.62,radius*.62,0]],edge,24);
    const intakeRing=mesh(fan,new THREE.TorusGeometry(radius*.91,radius*.075,9,24),mat(0xaeb8ad,.38,.62));intakeRing.position.z=-1.76;
-   const fanGroup=new THREE.Group();fan.add(fanGroup);fanGroup.position.z=-1.72;
+   const fanGroup=new THREE.Group();fan.add(fanGroup);fanGroup.position.z=-1.72;fan.userData.rotorAssembly=fanGroup;
    const disk=mesh(fanGroup,new THREE.CylinderGeometry(radius*.68,radius*.68,.045,24),mat(0x26312d,.82,.2));disk.rotation.x=Math.PI/2;
    for(let blade=0;blade<10;blade++){
     const a=blade*Math.PI*2/10;
@@ -1779,8 +1779,8 @@ function updateFlight(dt){
  }
  if(playerModel.userData.wings){const flex=clamp(((flight.gLoad||1)-1)*.018,-.018,.065);playerModel.userData.wings.forEach(w=>{w.rotation.z=w.userData.side*flex})}
  if(playerModel.userData.tailhookPivot)playerModel.userData.tailhookPivot.rotation.x=THREE.MathUtils.damp(playerModel.userData.tailhookPivot.rotation.x,flight.tailhook?.42:0,7,dt);
- if(playerModel.userData.rotors)playerModel.userData.rotors.forEach(r=>{if(r.userData.spinAxis==="x")r.rotation.x+=dt*22*(flight.rotorRpm||1);else r.rotation.y+=dt*(heli?34*(flight.rotorRpm||1):14)});
- if(playerModel.userData.fans)playerModel.userData.fans.forEach(f=>f.rotation.z+=dt*(f.userData.rotationSpeed||0));
+ if(playerModel.userData.rotors&&flight.engineRunning)playerModel.userData.rotors.forEach(r=>{const rpm=clamp(flight.rotorRpm||0,0,1.2);if(r.userData.spinAxis==="x")r.rotation.x+=dt*22*rpm;else r.rotation.y+=dt*(heli?34*rpm:14*rpm)});
+ if(playerModel.userData.fans)playerModel.userData.fans.forEach(f=>{const rotor=f.userData.rotorAssembly;if(rotor&&flight.engineRunning)rotor.rotation.z+=dt*(f.userData.rotationSpeed||0)*clamp(flight.engine||0,0,1)});
  if(playerModel.userData.platformDetail?.parts){
   const flex=clamp((flight.gLoad||1)-1,-.6,2)*.012;
   playerModel.userData.platformDetail.parts.forEach(o=>{if(o.userData.hinge==="cabin-door")o.rotation.y=flight.cabinDoors?-.6:0});
