@@ -288,9 +288,9 @@ function makePlane(id,parent){
  loft(g,stations,body,32);
  let span=p.span/2,wingSpec=shape.wing||{root:large?7:4.5,tip:id==="interceptor"?.8:large?3.1:1.1,sweep:id==="interceptor"?3.9:2.6,y:.85};
  let primaryWings=[];[-1,1].forEach(side=>{let w=wing(g,side,span,wingSpec.root,wingSpec.tip,wingSpec.sweep,wingSpec.y,body);w.userData.primaryWing=true;w.userData.side=side;primaryWings.push(w)});
- let tail=shape.tail||{span:3.2,root:2.4,tip:.8,sweep:1.1,y:1,z:0};
- [-1,1].forEach(side=>{let t=wing(g,side,tail.span,tail.root,tail.tip,tail.sweep,tail.y,body);t.position.z=tail.z||0;t.userData.horizontalTail=true});
- if(!["fighter","interceptor","strike"].includes(id))fin(g,body);
+ let tail=shape.tail===false?null:(shape.tail||{span:3.2,root:2.4,tip:.8,sweep:1.1,y:1,z:0});
+ if(tail)[-1,1].forEach(side=>{let t=wing(g,side,tail.span,tail.root,tail.tip,tail.sweep,tail.y,body);t.position.z=tail.z||0;t.userData.horizontalTail=true});
+ if(!["fighter","interceptor","strike","stealthuav"].includes(id))fin(g,body);
  let cp=shape.canopy||[0,large?2.2:1.55,large?-11:-3.3,large?.7:.52,large?.44:.31,large?1.7:1.4];
  canopy(g,vec(cp[0],cp[1],cp[2]),vec(cp[3],cp[4],cp[5]));
  const engineCount=shape.engineCount||(large?4:p.engines||2),engineY=shape.engineY??1.05,engineType=shape.engineType||"turbofan",fans=[];
@@ -352,15 +352,15 @@ function makePlane(id,parent){
   const axle=nose?vec(0,-.27,z+.05):vec(x,-.27,z);
   tube(unit,top,axle,nose?.075:.095,gearMetal);
   tube(unit,top.clone().add(vec(nose?.12:side*.18,-.08,.02)),axle.clone().add(vec(nose?.1:side*.15,.04,-.08)),.035,gearDark);
-  const count=nose?1:2;
+  const count=nose?(shape.noseWheelCount||1):(shape.mainWheelCount||2);
   for(let wheel=0;wheel<count;wheel++){
-   const offset=count===1?0:(wheel-.5)*wheelRadius*1.2,wheelX=x+offset;
+   const offset=count===1?0:((wheel%2)-.5)*wheelRadius*1.2,rowOffset=count>2?(Math.floor(wheel/2)-.5)*wheelRadius*1.1:0,wheelX=x+offset,wheelZ=z+rowOffset;
    const tire=mesh(unit,new THREE.TorusGeometry(wheelRadius,wheelRadius*.34,10,20),gearRubber);
-   tire.position.set(wheelX,axle.y-wheelRadius*.1,axle.z);tire.rotation.y=Math.PI/2;
+   tire.position.set(wheelX,axle.y-wheelRadius*.1,wheelZ);tire.rotation.y=Math.PI/2;
    const hub=mesh(unit,new THREE.CylinderGeometry(wheelRadius*.48,wheelRadius*.48,.075,16),gearMetal);
-   hub.position.set(wheelX,axle.y-wheelRadius*.1,axle.z);hub.rotation.z=Math.PI/2;
+   hub.position.set(wheelX,axle.y-wheelRadius*.1,wheelZ);hub.rotation.z=Math.PI/2;
    const brake=mesh(unit,new THREE.CylinderGeometry(wheelRadius*.58,wheelRadius*.58,.025,16),gearDark);
-   brake.position.set(wheelX+side*.045,axle.y-wheelRadius*.1,axle.z);brake.rotation.z=Math.PI/2;
+   brake.position.set(wheelX+side*.045,axle.y-wheelRadius*.1,wheelZ);brake.rotation.z=Math.PI/2;
   }
   const door=mesh(unit,new THREE.BoxGeometry(nose?.48:mainX*.42,.055,nose?.62:1.1),edge);
   door.position.set(nose?0:side*mainX*.7,.42,z-.12);
