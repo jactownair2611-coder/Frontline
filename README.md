@@ -116,3 +116,15 @@ The latest development pass adds:
 - **Theatre infrastructure:** airfields now have additional taxiway/apron/hold-short geometry, island theatres receive a compact runway, and coastal theatres have expanded port berths, breakwaters, container stacks and crane facilities. Alpine, desert, arctic and island theatres also gain distinct distant landform silhouettes.
 
 The new motion layer is in [frontline-vehicle-motion.js](./frontline-vehicle-motion.js). These are simulation and procedural-geometry improvements, but the platform models remain custom low-poly procedural assets. Artist-authored aircraft and ship meshes, fully articulated suspension travel, robust deck traffic management, and broader mission-specific AI remain outstanding. Live browser testing is still required.
+
+
+## Advanced vehicle, carrier and mission pass
+
+- Aircraft geometry gains clearer family silhouettes through refined airframe profiles and layered external detail; this remains procedural geometry rather than bespoke, artist-authored high-polygon aircraft.
+- Ship hulls now use separate carrier, logistics-vessel and escort-hull section profiles, with a defined keel and bow bulb rather than one shared hull outline.
+- Ground vehicles now have individual wheel/roller pivots with spring-damper compression, chassis pitch/roll response and speed-driven wheel motion. It is a procedural suspension approximation, not a full contact-patch/rigid-body tire solver.
+- Carrier operations now include a deck taxi state, catapult-lane acceleration, launch thresholds, a defined angled recovery corridor and four capture-wire zones. Deck aircraft and a service tractor run separate slow taxi circuits. This is a gameplay-grade approximation; it is not a certified naval aviation physics model.
+- Mission environments now add distinct rescue, ground logistics, maritime, reconnaissance, escort, survey-drone, patrol and carrier set dressing. Objective capture also uses mission-specific speed/altitude stability requirements.
+- Autonomous survey contacts now use mission-specific search-grid, road-patrol, maritime-lane, buoy-orbit and convoy-watch patterns. Friendly AI continues to use the mission director for route planning, terrain clearance, formation and collision avoidance.
+
+Browser playtesting is still required for deck alignment, suspension tuning, and the new mission-specific objective conditions. The aircraft and vessel geometry remains procedural and should not be described as finished artist-authored assets.
