@@ -44,7 +44,8 @@ function fixedWing(f,input,cfg,dt,env={}){
  const bankCos=Math.max(.25,Math.cos(f.roll));
  let verticalAccel=(liftRatio*bankCos-1)*4.7 - (f.vs||0)*.36;
  if(stalled)verticalAccel-=2.1+Math.max(0,aoa-.3)*10;
- const turbulence=(env.turbulence||0)*(Math.sin((env.time||0)*2.9+(env.seed||0))*.55+Math.sin((env.time||0)*5.3+1.4)*.3);
+ const gust=(env.gustScale||0)*(.55*Math.sin((env.time||0)*.71+(env.seed||0))+ .32*Math.sin((env.time||0)*1.93+2.4));
+ const turbulence=((env.turbulence||0)+gust*.08)*(Math.sin((env.time||0)*2.9+(env.seed||0))*.55+Math.sin((env.time||0)*5.3+1.4)*.3);
  verticalAccel+=turbulence;
  f.vs=clamp((f.vs||0)+verticalAccel*dt,-23,23);
  // Coordinated turn approximation. Rudder input adds a small slip component.
@@ -112,9 +113,12 @@ function ship(f,input,cfg,dt,env={}){
  f.sideslip=damp(drift,(input.yaw||0)*.035,0.6,dt);
  const dx=-Math.sin(heading)*f.speed*.24+Math.cos(heading)*drift*.5+(env.windX||0)*.28;
  const dz=-Math.cos(heading)*f.speed*.24-Math.sin(heading)*drift*.5+(env.windZ||0)*.28;
- f.wavePitch=Math.sin((env.time||0)*.8+(env.seed||0))*Math.min(.06,f.speed*.0018);
- f.waveRoll=Math.sin((env.time||0)*.57+2.1)*Math.min(.045,f.speed*.0013);
- return {dx,dy:0,dz,roll:f.waveRoll,pitch:f.wavePitch};
+ const sea=clamp(env.seaState||.15,0,1.5),waveT=(env.time||0),waveScale=(.018+sea*.105)*(0.45+Math.min(1,f.speed/Math.max(1,max))*.55);
+ f.wavePitch=damp(f.wavePitch||0,Math.sin(waveT*.8+(env.seed||0))*waveScale,1.6,dt);
+ f.waveRoll=damp(f.waveRoll||0,Math.sin(waveT*.57+2.1)*waveScale*.78,1.35,dt);
+ f.heave=Math.sin(waveT*1.17+(env.seed||0))*sea*.055;
+ f.currentX=Math.cos(waveT*.09)*sea*.018;f.currentZ=Math.sin(waveT*.07)*sea*.018;
+ return {dx:dx+f.currentX,dy:f.heave,dz:dz+f.currentZ,roll:f.waveRoll,pitch:f.wavePitch};
 }
 function ground(f,input,cfg,dt,env={}){
  const max=cfg.max||30,mass=Math.max(.5,cfg.mass||1),throttle=clamp(f.throttle||0,0,1);
