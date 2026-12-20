@@ -100,6 +100,53 @@ function buildShip(id,a){
  if(id==="icebreaker"){
   let bow=mesh(g,new THREE.ConeGeometry(p.span*.33,9,8),white);bow.rotation.x=Math.PI/2;bow.position.set(0,1,-p.length*.42);parts.push(bow);
   for(let side of [-1,1]){let shoulder=box(side*p.span*.24,1.0,-p.length*.28,p.span*.2,.4,8,metal);shoulder.rotation.y=side*.12}
+  let foremast=tube(g,vec(0,2.5,-p.length*.28),vec(0,8,-p.length*.27),.16,metal);parts.push(foremast);
+  for(let n=0;n<4;n++)box(0,2.6,-p.length*.16+n*1.1,2.4,.14,.18,dark);
+ }
+ if(["destroyer","frigate","cruiser","corvette","patrolboat"].includes(id)){
+  // Compact, stepped bridge silhouettes and separate navigation sensor clusters.
+  const compact=id==="corvette"||id==="patrolboat",wide=id==="cruiser";
+  const x0=p.span*.2,z0=-p.length*.19;
+  box(x0,7.9,z0,compact?3.9:wide?7.2:5.8,.42,compact?5.2:8.4,metal);
+  box(x0,8.35,z0,compact?3.3:wide?6.2:5.0,.38,compact?4.5:7.2,glass);
+  box(x0,8.72,z0,compact?3.6:wide?6.7:5.5,.16,compact?4.8:7.8,dark);
+  for(let side of [-1,1]){
+   const winglet=box(x0+side*(compact?2.15:wide?3.8:3.05),6.4,z0-.4,compact?1.2:2.0,.16,3.8,metal);
+   winglet.rotation.y=side*.035;
+   tube(g,vec(x0+side*.9,8.8,z0),vec(x0+side*.9,10.7,z0+.18),.045,metal);
+   let optic=mesh(g,new THREE.SphereGeometry(compact?.22:.32,14,10),glass);
+   optic.position.set(x0+side*(compact?1.25:2.0),9.05,z0-.35);parts.push(optic);
+  }
+  const radarMast=tube(g,vec(x0,8.9,z0+.6),vec(x0,13.2,z0+.6),.095,metal);parts.push(radarMast);
+  for(let n=0;n<3;n++){let yard=box(x0,10+n*1.05,z0+.6,wide?5.8:4.2,.07,.12,metal);yard.rotation.z=(n-1)*.035}
+  let navDisc=mesh(g,new THREE.CylinderGeometry(compact?.48:.72,compact?.48:.72,.12,24),white);
+  navDisc.position.set(x0,13.25,z0+.6);parts.push(navDisc);
+  if(id==="cruiser"){for(let side of [-1,1]){let secondary=mesh(g,new THREE.SphereGeometry(.42,14,10),white);secondary.position.set(x0+side*3.1,10.15,z0+2.2);parts.push(secondary)}}
+ }
+ if(id==="researchship"||id==="supplyship"){
+  // Visible cargo/service deck modules make the support ship profile distinct from combatants.
+  const colors=[0x718b83,0x9b8662,0x596d7b,0x8a8d7d];
+  for(let row=0;row<2;row++)for(let n=0;n<5;n++){
+   let x=-p.span*.25+row*p.span*.22,z=-p.length*.08+n*p.length*.085;
+   let container=box(x,3.45+((row+n)%3===0?1.65:0),z,p.span*.2,1.35,4.8,mat(colors[(row+n)%colors.length],.82,.12));
+   box(x,4.14+((row+n)%3===0?1.65:0),z,p.span*.2+.04,.05,4.84,metal);
+   for(let rib=0;rib<4;rib++)box(x-p.span*.095+rib*p.span*.063,3.5+((row+n)%3===0?1.65:0),z, .035,1.15,4.65,metal);
+   parts.push(container);
+  }
+  for(let side of [-1,1]){
+   let gantry=tube(g,vec(side*p.span*.28,2.5,p.length*.23),vec(side*p.span*.28,6.7,p.length*.18),.13,metal);parts.push(gantry);
+   tube(g,vec(side*p.span*.28,6.7,p.length*.18),vec(side*p.span*.06,6.7,p.length*.18),.09,metal);
+  }
+ }
+ if(id==="oiler"){
+  // Tank deck and transfer pipework; visual-only service equipment.
+  for(let n=0;n<4;n++){
+   let tank=mesh(g,new THREE.CylinderGeometry(1.2,1.2,5.8,18),white);
+   tank.rotation.x=Math.PI/2;tank.position.set(-p.span*.2+n*p.span*.13,3.25,p.length*.08);parts.push(tank);
+   let band=mesh(g,new THREE.TorusGeometry(1.2,.055,8,18),metal);
+   band.position.set(-p.span*.2+n*p.span*.13,3.25,p.length*.08);band.rotation.x=Math.PI/2;parts.push(band);
+  }
+  for(let side of [-1,1]){tube(g,vec(side*p.span*.28,2.8,-p.length*.08),vec(side*p.span*.28,5.1,p.length*.12),.08,metal);tube(g,vec(side*p.span*.28,5.1,p.length*.12),vec(0,5.1,p.length*.12),.055,metal)}
  }
  // Stern propulsion and steering details, plus hull portholes and bow fittings.
  for(let side of [-1,1]){
@@ -119,31 +166,22 @@ function buildGround(id,a){
  const metal=mat(0x9ea99a,.45,.52),dark=mat(0x1b211e,.86,.05),rubber=mat(0x141916,.95,.02),white=mat(0xd8ddd3,.62,.15),glass=new THREE.MeshPhysicalMaterial({color:0x83b5be,roughness:.16,metalness:.2,transparent:true,opacity:.74});
  const parts=[],tracked=["tank","ifv","howitzer","engineering","recovery"].includes(id);
  function box(x,y,z,w,h,d,m){let o=mesh(g,new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);parts.push(o);return o}
- // Per-wheel suspension, track guides and detailed hub caps.
+ // Suspension wheels are owned by the vehicle's spring-pivot assembly in index.html.
+ // This library adds guards, side steps and continuous track tread accents without duplicating wheels.
  for(let side of [-1,1]){
-  let x=side*p.span*.47;
+  const x=side*p.span*.47;
   if(tracked){
-   const count=Math.max(5,Math.round(p.length*1.02));
-   for(let n=0;n<count;n++){
-    let z=-p.length*.34+n*(p.length*.68/(count-1));
-    let wheel=mesh(g,new THREE.CylinderGeometry(.27,.27,.18,14),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.68,z);wheel.userData.motionWheel=true;parts.push(wheel);
-    let hub=mesh(g,new THREE.CylinderGeometry(.11,.11,.205,12),metal);hub.rotation.z=Math.PI/2;hub.position.set(x+side*.04,.68,z);parts.push(hub);
-    let arm=tube(g,vec(x-side*.06,.98,z),vec(x-side*.06,.7,z),.04,metal);parts.push(arm);
+   for(let z=-p.length*.34;z<=p.length*.34;z+=.42){
+    const pad=box(x,.25,z,.52,.09,.31,dark);pad.rotation.y=side*.018;
+    const topPad=box(x,1.09,z,.52,.085,.31,dark);topPad.rotation.y=side*.018;
    }
-   let sprocket=mesh(g,new THREE.CylinderGeometry(.36,.36,.21,16),metal);sprocket.rotation.z=Math.PI/2;sprocket.position.set(x,.69,-p.length*.34);parts.push(sprocket);
-   let idler=mesh(g,new THREE.CylinderGeometry(.31,.31,.21,16),metal);idler.rotation.z=Math.PI/2;idler.position.set(x,.69,p.length*.34);parts.push(idler);
-   for(let z=-p.length*.36;z<p.length*.36;z+=.42){let pad=box(x,.68,z,.52,.07,.25,dark);pad.rotation.y=side*.025}
-  }else{
-   let count= id==="jeep"?2:3;
-   for(let n=0;n<count;n++){
-    let z=-p.length*.28+n*(p.length*.56/Math.max(1,count-1));
-    let wheel=mesh(g,new THREE.TorusGeometry(id==="jeep"?.28:.34,.11,8,16),rubber);wheel.position.set(x,.55,z);wheel.rotation.y=Math.PI/2;wheel.userData.motionWheel=true;parts.push(wheel);
-    let hub=mesh(g,new THREE.CylinderGeometry(.12,.12,.08,12),metal);hub.rotation.z=Math.PI/2;hub.position.set(x+side*.05,.55,z);parts.push(hub);
-    tube(g,vec(x-side*.06,.9,z),vec(x-side*.06,.55,z),.035,metal);
+   for(let end of [-1,1])for(let n=0;n<3;n++){
+    const angle=(n-1)*.24,cap=box(x,.68+Math.cos(angle)*.36,end*p.length*.33,.52,.085,.28,dark);
+    cap.rotation.x=angle;
    }
   }
-  let mud=box(side*(p.span*.49),.95,0,.28,.14,p.length*.72,dark);
-  let sideStep=box(side*(p.span*.47),.62,p.length*.1,.46,.08,p.length*.24,metal);
+  const mud=box(side*(p.span*.49),.95,0,.28,.14,p.length*.72,dark);
+  const sideStep=box(side*(p.span*.47),.62,p.length*.1,.46,.08,p.length*.24,metal);
  }
  // Vision blocks, windscreen gaskets, external handles and service panels.
  for(let side of [-1,1]){
@@ -156,8 +194,75 @@ function buildGround(id,a){
  for(let n=0;n<5;n++)box(0,.99+n*.052,-p.length*.44,p.span*.4,.018,.06,metal);
  let bumper=box(0,.62,-p.length*.46,p.span*.92,.16,.22,metal);
  let tailLamp=box(0,1.05,p.length*.45,p.span*.35,.08,.06,dark);
- if(id==="ambulance"){let beacon=mesh(g,new THREE.BoxGeometry(.7,.15,.18),new THREE.MeshBasicMaterial({color:0xd6e9eb,emissive:0x477b83}));beacon.position.set(0,2.18,-.1);parts.push(beacon);box(0,1.78,0,1.5,.04,1.6,white)}
- if(id==="truck"||id==="mobilehq"){box(0,2.22,p.length*.22,p.span*.72,.09,.1,metal)}
+ if(id==="ambulance"){
+  const body=box(0,2.03,p.length*.16,p.span*.76,.94,p.length*.52,white);
+  box(0,2.12,p.length*.16,p.span*.78,.13,p.length*.54,mat(0x9aa69b,.62,.18));
+  for(let side of [-1,1]){
+   box(side*p.span*.39,2.06,p.length*.16,.035,.2,p.length*.45,mat(0xb45d4f,.55,.16));
+   box(side*p.span*.39,2.42,p.length*.13,.04,.22,p.length*.34,glass);
+  }
+  const beacon=mesh(g,new THREE.BoxGeometry(.82,.16,.22),new THREE.MeshBasicMaterial({color:0xdcecf0,emissive:0x477b83}));beacon.position.set(0,2.58,-.05);parts.push(beacon);
+  box(0,2.58,-.05,1,.07,.28,metal);parts.push(body);
+ }
+ if(id==="truck"||id==="mobilehq"){
+  // Cab, windscreen, mirrors and a high-sided utility bed.
+  const cab=box(0,1.95,-p.length*.28,p.span*.76,1.25,p.length*.34,metal);
+  box(0,2.45,-p.length*.32,p.span*.66,.14,p.length*.27,dark);
+  box(0,2.19,-p.length*.455,p.span*.58,.42,.045,glass);
+  for(let side of [-1,1]){
+   box(side*p.span*.385,2.12,-p.length*.31,.04,.54,p.length*.23,glass);
+   tube(g,vec(side*p.span*.38,2.12,-p.length*.4),vec(side*p.span*.58,2.25,-p.length*.4),.025,metal);
+  }
+  if(id==="truck"){
+   box(0,1.92,p.length*.2,p.span*.78,.52,p.length*.4,dark);
+   for(let side of [-1,1])box(side*p.span*.4,2.23,p.length*.2,.08,.58,p.length*.4,metal);
+   for(let n=0;n<4;n++)box(0,2.23,p.length*.04+n*p.length*.095,p.span*.72,.055,.07,metal);
+  }else{
+   box(0,1.95,p.length*.19,p.span*.78,.92,p.length*.41,metal);
+   for(let side of [-1,1])for(let n=0;n<4;n++)box(side*p.span*.405,2.0,p.length*.02+n*p.length*.09,.035,.58,.045,glass);
+   let antenna=tube(g,vec(0,2.5,p.length*.36),vec(0,4.1,p.length*.36),.035,metal);parts.push(antenna);
+  }
+  parts.push(cab);
+ }
+ if(id==="jeep"){
+  // Open utility vehicle: distinct bonnet, framed windscreen and roll-over structure.
+  box(0,1.65,-p.length*.27,p.span*.86,.48,p.length*.32,metal);
+  box(0,1.92,-p.length*.39,p.span*.72,.05,.09,dark);
+  for(let side of [-1,1]){
+   tube(g,vec(side*p.span*.39,1.5,-p.length*.05),vec(side*p.span*.39,3.0,-p.length*.05),.055,metal);
+   tube(g,vec(side*p.span*.39,3.0,-p.length*.05),vec(side*p.span*.39,3.0,p.length*.33),.055,metal);
+   tube(g,vec(side*p.span*.39,3.0,p.length*.33),vec(side*p.span*.39,1.45,p.length*.33),.055,metal);
+   let seat=box(side*.48,1.53,.12,.62,.5,.7,dark);seat.rotation.x=.08;
+  }
+  box(0,1.78,p.length*.37,.7,.68,.26,dark);
+ }
+ if(id==="tank"||id==="ifv"||id==="apc"||id==="howitzer"){
+  // Low-profile crew cupola, observation glass and separate roof access panels.
+  const cup=mesh(g,new THREE.CylinderGeometry(id==="tank"?.66:.48,id==="tank"?.78:.58,.42,18),dark);cup.position.set(0,2.05,.12);parts.push(cup);
+  const hatch=mesh(g,new THREE.CylinderGeometry(id==="tank"?.48:.34,id==="tank"?.48:.34,.12,18),metal);hatch.position.set(0,2.3,.12);parts.push(hatch);
+  for(let side of [-1,1]){
+   const optic=mesh(g,new THREE.BoxGeometry(.28,.14,.32),glass);optic.position.set(side*.42,2.16,-.28);parts.push(optic);
+   box(side*p.span*.39,1.55,0,.11,.34,p.length*.53,dark);
+  }
+  for(let n=0;n<3;n++)box(0,1.87,-p.length*.18+n*p.length*.17,p.span*.54,.055,.68,metal);
+ }
+ if(id==="engineering"||id==="recovery"){
+  // Engineering blade, exposed winch drum and a braced support boom.
+  const blade=box(0,.98,-p.length*.48,p.span*1.18,.7,.16,metal);blade.rotation.x=-.04;
+  const drum=mesh(g,new THREE.CylinderGeometry(.35,.35,p.span*.6,16),dark);drum.rotation.z=Math.PI/2;drum.position.set(0,1.62,p.length*.34);parts.push(drum);
+  for(let side of [-1,1]){
+   tube(g,vec(side*p.span*.28,1.4,p.length*.28),vec(side*p.span*.22,3.3,p.length*.42),.09,metal);
+   tube(g,vec(side*p.span*.22,3.3,p.length*.42),vec(0,3.3,p.length*.42),.065,metal);
+  }
+  parts.push(blade);
+ }
+ if(id==="radar"||id==="samtruck"){
+  // Sensor mast and rotating observation panel; this is a non-operational display assembly.
+  const mast=tube(g,vec(0,2.2,p.length*.1),vec(0,5.7,p.length*.1),.09,metal);parts.push(mast);
+  const panel=box(0,5.15,p.length*.1,p.span*.64,1.15,.18,white);panel.rotation.y=.12;
+  for(let n=0;n<4;n++)box(-p.span*.24+n*p.span*.16,5.15,p.length*.1,.045,.94,.22,metal);
+  let sensor=mesh(g,new THREE.SphereGeometry(.24,14,10),glass);sensor.position.set(0,5.85,p.length*.1);parts.push(sensor,panel);
+ }
  return {parts,tracked};
 }
 window.FRONTLINE_PLATFORM_DETAILS={buildHelicopter,buildShip,buildGround};
