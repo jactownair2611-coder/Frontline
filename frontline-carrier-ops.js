@@ -4,7 +4,7 @@
 (()=>{"use strict";
 const v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-function localPoint(carrier,x,y,z){return carrier.localToWorld(v3(x,y,z))}
+function localPoint(carrier,x,y,z){return v3(x,y,z)}
 function announce(ai,message,onEvent){
  if(ai.lastMessage===message)return;
  ai.lastMessage=message;
@@ -15,9 +15,9 @@ function setState(ai,state,message,onEvent){
  if(message)announce(ai,message,onEvent);
 }
 function wingFold(root,amount){
- (root.userData.wings||[]).forEach(w=>{
-  const side=w.userData.side||1;
-  w.rotation.z=side*amount*.92;
+ (root.userData.foldPanels||[]).forEach(panel=>{
+  const side=panel.userData.side||1;
+  panel.rotation.z=side*amount*1.12;
  });
 }
 function setGear(root,visible){(root.userData.gear||[]).forEach(g=>g.visible=visible)}
@@ -171,9 +171,12 @@ window.FRONTLINE_CARRIER_OPS={tick,initialize({carrier,aircraft,deckY,profile}){
  carrier.userData.deckY=deckY;
  carrier.userData.carrierProfile=profile;
  aircraft.forEach((root,index)=>{
-  const ai=root.userData.deckAI;
-  if(!ai)return;
-  wingFold(root,1);setGear(root,true);
+  const ai={state:"COLD_START",stateTime:0,delay:index*3.5,pointIndex:0,
+   catapultX:index===0?-7.5:2.8,startX:index===0?-18:13,startZ:index===0?-24:24,
+   parkX:index===0?14:-14,parkZ:index===0?-29:-31,
+   turnaroundDelay:18+index*5,enginePower:0,cycles:0};
+  root.userData.deckAI=ai;wingFold(root,1);setGear(root,true);
+  root.position.set(ai.startX,deckY+.2,ai.startZ);root.rotation.set(0,Math.PI,0);
  });
 }};
 })();
