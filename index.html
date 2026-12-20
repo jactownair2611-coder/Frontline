@@ -194,14 +194,21 @@ function makePlane(id,parent){
  if(!["fighter","interceptor","strike"].includes(id))fin(g,body);
  let cp=shape.canopy||[0,large?2.2:1.55,large?-11:-3.3,large?.7:.52,large?.44:.31,large?1.7:1.4];
  canopy(g,vec(cp[0],cp[1],cp[2]),vec(cp[3],cp[4],cp[5]));
- let n=shape.engineCount|| (large?4:p.engines||2),engineY=shape.engineY??1.05;
+ let n=shape.engineCount|| (large?4:p.engines||2),engineY=shape.engineY??1.05,fans=[];
  for(let i=0;i<n;i++){
   let x=n===4?-p.span*.32+i*p.span*.215:n===2?(i?1:-1)*p.span*.22:0;
   let e=loft(g,[[-2,.26,.27,.22],[-1.6,.53,.49,.22],[1.6,.53,.49,.22],[2,.3,.31,.22]],edge,18);
   e.position.set(x,engineY,id==="uav"||id==="loiteruav"||id==="stealthuav"?3.4:1.05);
   let ring=mesh(g,new THREE.TorusGeometry(.39,.06,8,20),mat(0x9aa69a,.45,.55));ring.position.set(x,engineY,-1.98);
+  const fan=new THREE.Group();g.add(fan);fan.position.set(x,engineY,-1.84);let disk=mesh(fan,new THREE.CylinderGeometry(.32,.32,.055,20),edge);disk.rotation.x=Math.PI/2;for(let blade=0;blade<8;blade++){let a=blade*Math.PI/4,b=mesh(fan,new THREE.BoxGeometry(.055,.47,.045),mat(0x9da99c,.45,.5));b.position.set(Math.sin(a)*.17,Math.cos(a)*.17,0);b.rotation.z=-a}let spinner=mesh(fan,new THREE.ConeGeometry(.15,.34,14),metal);spinner.rotation.x=-Math.PI/2;spinner.position.z=-.17;fans.push(fan);
+  tube(g,vec(x,engineY,.4),vec(x,wingSpec.y+.12,.9),.16,edge);
  }
- let gear=[];[-1,1].forEach(side=>{let strut=tube(g,vec(side*1.6,.24,1.6),vec(side*1.6,-.08,2),.065,edge);gear.push(strut);let w=mesh(g,new THREE.TorusGeometry(.19,.075,8,14),edge);w.position.set(side*1.6,-.12,2);w.rotation.y=Math.PI/2;gear.push(w);let lamp=mesh(g,new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:side<0?0xff5c5c:0x57df8e}));lamp.position.set(side*p.span*.46,.85,0)});
+ let gear=[];[-1,1].forEach(side=>{
+  let strut=tube(g,vec(side*1.6,.72,1.55),vec(side*1.6,-.08,2),.065,edge);gear.push(strut);
+  let oleo=tube(g,vec(side*1.6,.45,1.7),vec(side*1.6,.02,1.92),.032,mat(0xc0c8bc,.32,.72));gear.push(oleo);
+  for(let pair=0;pair<2;pair++){let wz=2+pair*.34,w=mesh(g,new THREE.TorusGeometry(.19,.075,8,14),edge);w.position.set(side*1.6,-.12,wz);w.rotation.y=Math.PI/2;gear.push(w);let hub=mesh(g,new THREE.CylinderGeometry(.085,.085,.08,12),mat(0xb9c1b6,.35,.7));hub.rotation.z=Math.PI/2;hub.position.set(side*1.6+side*.045,-.12,wz);gear.push(hub)}
+  let lamp=mesh(g,new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:side<0?0xff5c5c:0x57df8e}));lamp.position.set(side*p.span*.46,.85,0)
+ });
  let nose=mesh(g,new THREE.TorusGeometry(.14,.06,7,12),edge);nose.position.set(0,-.09,-5.3);nose.rotation.y=Math.PI/2;gear.push(nose);
  let flapSpan=shape.flapSpan||p.span*.18,flaps=[-1,1].map(side=>{let f=wing(g,side,flapSpan,1.65,.72,.62,.74,edge);f.position.z=1.1;return f});
  // Fictional support and observation pods only; no functional weapons or targeting.
@@ -216,7 +223,7 @@ function makePlane(id,parent){
  const elevator=mesh(elevatorPivot,new THREE.BoxGeometry(Math.max(1.8,p.span*.31),.055,.72),edge);elevator.position.z=.42;
  const rudderPivot=new THREE.Group();g.add(rudderPivot);rudderPivot.position.set(0,2.05,5.3);
  const rudder=mesh(rudderPivot,new THREE.BoxGeometry(.075,1.35,.88),edge);rudder.position.y=.42;
- g.userData={kind:"air",flaps,gear,rotors:[],stores,modelProfile:id,wings:primaryWings,controlSurfaces:{ailerons,elevatorPivot,rudderPivot}};
+ g.userData={kind:"air",flaps,gear,rotors:[],fans,stores,modelProfile:id,wings:primaryWings,controlSurfaces:{ailerons,elevatorPivot,rudderPivot}};
  addAirframeDetail(g,id,p,body,edge,glass);
  g.userData.authored=window.FRONTLINE_AIRCRAFT_LIBRARY?.build?.(id,{THREE,g,p,body,edge,glass,mesh,mat,vec,tube,wing,canopy,loft})||null;
  return g;
