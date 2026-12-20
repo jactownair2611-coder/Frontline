@@ -131,8 +131,8 @@ function update(ctx){
    else root.position.y=target.y+Math.sin(elapsed*.55+i)*.12;
   }
   if(distance<stationRadius){
-   ai.state=mission==="escort"?"FORMATION":"ON STATION";
-   if(objective&&!objective.done&&mission!=="escort"&&mission!=="ground"){
+   ai.state=escortMode?"FORMATION":"ON STATION";
+   if(objective&&!objective.done&&!escortMode&&mission!=="ground"){
     ai.reportClock=(ai.reportClock||0)+dt;
     if(ai.reportClock>24){ai.reportClock=0;if(typeof onReport==="function")onReport(role+" · "+objective.name+" observed; holding station.")}
    }
