@@ -201,3 +201,32 @@ This is fictional gameplay choreography, not a real-world carrier operating proc
 The floating cockpit HTML overlay has been removed. The cockpit dashboard now contains physical 3D power, fuel, hydraulic, engine-start and parking-brake switches. With the mouse cursor released (F2), click a switch in the 3D cockpit to operate it; the existing 1–4 and P keyboard controls remain available. Switch illumination follows the current system state.
 
 **Model quality boundary:** the current aircraft and helicopter fleet still uses procedural airframe geometry and detail libraries. This pass adds visible carrier wing-fold animation and cockpit interaction, but does not replace the fleet with professionally authored high-detail aircraft assets. That model-art pass remains a separate next milestone.
+
+## Aircraft, helicopter, cockpit and carrier-operations refinement
+
+### Aircraft geometry
+- Fuselage and nacelle lofts now interpolate between profile stations to soften abrupt transitions while retaining each aircraft's individual profile.
+- Wing meshes use more spanwise stations and a fuller airfoil perimeter rather than the earlier coarse seven-point section.
+- Ailerons use shaped airfoil panels; separate leading-edge slats and upper-wing spoiler panels animate with aircraft configuration and load.
+- Carrier AI fighters use segmented outer wing panels that fold at their hinges and unfold before taxi.
+- Fighter airframes include a visible recovery hook assembly. Turbofan fans and propellers now rotate inside their nacelles instead of rotating the entire engine pod, and stop when the engine is off.
+
+### Helicopter geometry
+- Higher-resolution smoothed fuselages and tailbooms.
+- More detailed main rotor mast, hub, swashplate, blade grips and pitch-link details.
+- Tapered tail-rotor blade meshes replace the earlier rectangular blades.
+- Refined tailplane, skid cross-bracing and family-specific fittings remain attached to each helicopter type.
+
+### Cockpit instruments
+- The old floating HTML cockpit panel is not used; the 3D dashboard carries physical controls.
+- Analog gauge faces have tick marks and live needles for speed, altitude/depth, vertical speed, engine/rotor state, fuel and heading.
+- Physical dashboard controls now cover power, fuel, hydraulics, engine, parking brake, gear, flaps, lights, autopilot, navigation, recovery hook and the carrier-deck instrument page.
+- The carrier-deck page reports carrier presence, lateral alignment, glide-path error, hook state and recovery phase.
+
+### Carrier flight and deck traffic
+- The active fixed-wing physics loop now evaluates a carrier-relative angled approach envelope using lateral alignment, glide-path error, heading, descent rate, airspeed, landing gear and recovery-hook state.
+- Wire capture only occurs inside a narrow game-scale touchdown window. The arrested aircraft decelerates onto the deck over time rather than being immediately teleported to a parked position. A missed approach remains airborne for another circuit.
+- AI flight-deck traffic reserves one launch slot and one recovery slot at a time. Other aircraft wait in a holding circuit while a recovery slot is occupied.
+- AI patrol circuits use separated game-scale routes and altitude bands. Taxiing, parking and service-tractor movement check for deck-space conflicts before moving.
+
+These are improved procedural Three.js meshes and simplified game-physics systems, not professionally authored scan-quality models or a validated real-world aerodynamic/naval-aviation simulation. The carrier approach and arresting behavior are game-scale approximations. Browser playtesting and visual tuning are still required.
