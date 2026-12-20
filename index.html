@@ -586,7 +586,7 @@ function makeShip(id,parent){let p=VEHICLES[id],g=new THREE.Group(),hull=mat(id=
  if(id==="submarine"){g.clear();loft(g,[[-39,.05,.08,0],[-33,1.8,1.6,0],[-22,3,2.15,0],[18,3,2.1,0],[34,1.4,1.2,0],[39,.05,.08,0]],hull,26);let sail=mesh(g,new THREE.BoxGeometry(4,3.6,8),detail);sail.position.set(0,2.8,-6);let top=mesh(g,new THREE.BoxGeometry(3.6,.45,7),glass);top.position.set(0,4.8,-6);[-1,1].forEach(s=>{let fin=mesh(g,new THREE.BoxGeometry(2,.18,8),hull);fin.position.set(s*3,0,17)});g.userData={kind:"sub",rotors:[],platformId:id};addSubmarineDetail(g,detail,glass);g.userData.platformDetail=window.FRONTLINE_PLATFORM_DETAILS?.buildShip?.(id,{THREE,g,p,mesh,mat,vec,tube})||null;return g}
  let deckMesh=mesh(g,new THREE.BoxGeometry(p.span*.91,.35,p.length*.78),deck);deckMesh.position.y=2;
  // Superstructure, mast, railings and lifeboats are created by the per-class detail library.
- if(id==="carrier"){for(let i=0;i<5;i++){let line=mesh(g,new THREE.BoxGeometry(.35,.04,p.length*.56),mat(0xc3c6b8));line.position.set(-p.span*.28+i*.8,2.22,0)}for(let i=0;i<3;i++){let plane=makePlane("trainer",g);plane.scale.setScalar(.27);plane.position.set(-p.span*.25+i*5,2.3,p.length*.18-i*9)}}
+ if(id==="carrier"){for(let i=0;i<5;i++){let line=mesh(g,new THREE.BoxGeometry(.35,.04,p.length*.56),mat(0xc3c6b8));line.position.set(-p.span*.28+i*.8,2.22,0)}}
  g.userData={kind:"ship",rotors:[],platformId:id};addShipDetail(g,id,p,detail,glass);g.userData.platformDetail=window.FRONTLINE_PLATFORM_DETAILS?.buildShip?.(id,{THREE,g,p,mesh,mat,vec,tube})||null;return g}
 function makeGround(id,parent){let p=VEHICLES[id],g=new THREE.Group(),armor=mat(PAINT[livery]||PAINT.olive,.76,.25),dark=mat(0x303b35,.8,.15),glass=mat(0x83aab0,.25,.45),detail=mat(0x9ca890,.5,.35);parent.add(g);
  let hull=mesh(g,new THREE.BoxGeometry(p.span*.95,.85,p.length*.8),armor);hull.position.y=1;
@@ -704,19 +704,11 @@ function addCarrier(){
   let lamp=mesh(carrierModel,new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:0x9fe0c4}));lamp.position.set(x*p.span*.44,2.42,z);
  }
  // Parked deck aircraft add scale and spacing variety.
- for(let i=0;i<3;i++){let plane=makePlane(i===1?"fighter":"trainer",carrierModel);plane.scale.setScalar(i===1?.31:.25);plane.position.set(-p.span*.25+i*7,2.42,-p.length*.16+i*7);plane.rotation.y=Math.PI*.5}
+ for(let i=0;i<2;i++){let plane=makePlane(i===0?"fighter":"trainer",carrierModel);plane.scale.setScalar(i===0?.27:.24);plane.position.set(i===0?-p.span*.28:p.span*.26,deckY+.48,-p.length*.19-i*8);plane.rotation.y=0}
  // Two AI carrier aircraft run autonomous cold-start, deck taxi, launch, route and angled-deck recovery cycles.
  const deckAircraft=[];
  for(let i=0;i<2;i++){
-  const jet=makePlane("fighter",carrierModel);jet.scale.setScalar(.29);jet.position.set(i?13:-18,deckY+.2,i?24:-24);jet.rotation.y=Math.PI;
-  const panels=[];
-  for(const side of [-1,1]){
-   const hinge=new THREE.Group();jet.add(hinge);hinge.position.set(side*VEHICLES.fighter.span*.32,1.02,.05);
-   const tip=mesh(hinge,new THREE.BoxGeometry(VEHICLES.fighter.span*.16,.12,.9),mat(0x56675d,.52,.32));
-   tip.position.x=side*VEHICLES.fighter.span*.08;tip.userData.detail="folding-wing-tip";
-   hinge.userData.side=side;panels.push(hinge);
-  }
-  jet.userData.foldPanels=panels;deckAircraft.push(jet);
+  const jet=makePlane("fighter",carrierModel,{foldable:true});jet.scale.setScalar(.29);jet.position.set(i?13:-18,deckY+.48,i?24:-24);jet.rotation.y=0;deckAircraft.push(jet);
  }
  window.FRONTLINE_CARRIER_OPS?.initialize({carrier:carrierModel,aircraft:deckAircraft,deckY,profile:p});
  let tractor=new THREE.Group();carrierModel.add(tractor);let tractorBody=mesh(tractor,new THREE.BoxGeometry(2.2,.9,3.2),mat(0xd1b35e,.7,.2));tractorBody.position.y=.8;let tractorCab=mesh(tractor,new THREE.BoxGeometry(1.5,.8,1.3),mat(0x40514a,.5,.3));tractorCab.position.set(0,1.45,-.2);for(let side of [-1,1])for(let z of [-1,1]){let wheel=mesh(tractor,new THREE.TorusGeometry(.34,.13,8,14),mat(0x202522,.9,.05));wheel.position.set(side*1.05,.38,z*1.05);wheel.rotation.y=Math.PI/2;wheel.userData.motionWheel=true}tractor.position.set(17,2.42,10);tractor.userData.deckRoute={speed:.018,phase:0,points:[[17,10],[17,-12],[10,-18],[10,10]]};
