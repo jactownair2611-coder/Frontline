@@ -115,6 +115,7 @@
 <script src="./flight-dynamics.js"></script>
 <script src="./mission-ai.js"></script>
 <script src="./platform-detail-library.js"></script>
+<script src="./frontline-vehicle-motion.js"></script>
 <script src="./campaign-command.js"></script>
 <script src="./simulation-systems.js"></script>
 <script>
@@ -362,7 +363,7 @@ function buildWorld(){
  if(mission==="carrier"&&profile.domain==="air"){startX=0;startZ=-35;y=5}
  if(profile.domain==="naval"||profile.domain==="sub")startZ=0;
  playerModel=makePlatform(selected,worldRoot);playerModel.position.set(startX,y,startZ);playerModel.rotation.order="YXZ";
- flight={speed:profile.domain==="air"?profile.cruise:profile.domain==="heli"?20:profile.domain==="naval"?5:profile.domain==="sub"?4:0,throttle:profile.domain==="air"?.42:.18,heading:mission==="carrier"?0:Math.PI, pitch:0,roll:0,vs:0,collective:.47,condition:100,fuel:100,engine:1,gear:true,stall:false,trim:0,flaps:0,electrical:true,hydraulic:true,fuelPump:true,engineRunning:true,rotorRpm:1,rotorGovernor:true,lights:true,antiIce:false,parkingBrake:false,apu:false,pressurization:true,pitotHeat:false,canopyHeat:false,canopyLatched:true,deice:false,fuelBalance:true,cargoDoor:false,surveySensor:true,supportTransfer:false,instructorAssist:false,hudBrightness:100,mapLight:true};
+ flight={speed:profile.domain==="air"?(mission==="carrier"?0:profile.cruise):profile.domain==="heli"?20:profile.domain==="naval"?5:profile.domain==="sub"?4:0,throttle:profile.domain==="air"?(mission==="carrier"?.12:.42):.18,carrierLaunched:false,carrierArrested:false,heading:mission==="carrier"?0:Math.PI, pitch:0,roll:0,vs:0,collective:.47,condition:100,fuel:100,engine:1,gear:true,stall:false,trim:0,flaps:0,electrical:true,hydraulic:true,fuelPump:true,engineRunning:true,rotorRpm:1,rotorGovernor:true,lights:true,antiIce:false,parkingBrake:false,apu:false,pressurization:true,pitotHeat:false,canopyHeat:false,canopyLatched:true,deice:false,fuelBalance:true,cargoDoor:false,surveySensor:true,supportTransfer:false,instructorAssist:false,hudBrightness:100,mapLight:true};
  yaw=0;pitch=0;buildCockpit();addSupport();buildObjectives();spawnDrones();
 }
 function buildObjectives(){
@@ -430,9 +431,22 @@ function updateFlight(dt){
  let pi=(keys.KeyW?1:0)-(keys.KeyS?1:0),ri=(keys.KeyD?1:0)-(keys.KeyA?1:0),yi=(keys.KeyE?1:0)-(keys.KeyQ?1:0);
  if(air){
   let q=clamp(flight.speed/Math.max(1,profile.cruise),.25,1.4);flight.pitch=clamp(flight.pitch+pi*dt*.46,-.58,.58);flight.roll=clamp(flight.roll+ri*dt*profile.turn,-.92,.92);if(!ri)flight.roll*=Math.pow(.986,dt*60);flight.heading+=(-flight.roll*.48+yi*.2)*dt;
-  let target=profile.cruise*.25+flight.throttle*(profile.max-profile.cruise*.25);flight.speed=THREE.MathUtils.damp(flight.speed,target*flight.engine,profile.mass>.9?.38:.62,dt);
+  let target=mission==="carrier"&&carrierModel?flight.throttle*profile.max:profile.cruise*.25+flight.throttle*(profile.max-profile.cruise*.25);flight.speed=THREE.MathUtils.damp(flight.speed,target*flight.engine,profile.mass>.9?.38:.62,dt);
   let lift=(flight.speed/profile.cruise)*2.8,drag=.04+Math.abs(flight.pitch)*.12,gravity=1.45,stall=flight.speed<profile.cruise*.37;flight.stall=stall;let climb=flight.pitch*flight.speed*.045+lift-gravity-drag*flight.speed*.02;flight.vs=THREE.MathUtils.damp(flight.vs,climb,.52,dt);if(stall)flight.vs-=dt*1.1;
-  let forward=vec(-Math.sin(flight.heading)*Math.cos(flight.pitch),Math.sin(flight.pitch),-Math.cos(flight.heading)*Math.cos(flight.pitch));playerModel.position.addScaledVector(forward,flight.speed*.15*dt);playerModel.position.y+=flight.vs*dt;playerModel.position.y=clamp(playerModel.position.y,Math.max(3,heightAt(playerModel.position.x,playerModel.position.z)+3),145);
+  let forward=vec(-Math.sin(flight.heading)*Math.cos(flight.pitch),Math.sin(flight.pitch),-Math.cos(flight.heading)*Math.cos(flight.pitch));playerModel.position.addScaledVector(forward,flight.speed*.15*dt);playerModel.position.y+=flight.vs*dt;
+  // Carrier-deck gameplay: powered deck run, launch threshold and controlled recovery.
+  if(mission==="carrier"&&carrierModel){
+   const cp=VEHICLES.carrier,dx=Math.abs(playerModel.position.x-carrierModel.position.x),dz=Math.abs(playerModel.position.z-carrierModel.position.z);
+   const overDeck=dx<cp.span*.43&&dz<cp.length*.38,launchSpeed=profile.cruise*.62;
+   if(overDeck&&playerModel.position.y<6.4&&flight.vs<-.15&&flight.speed<profile.cruise*.88){
+    playerModel.position.y=5;flight.vs=0;flight.speed=0;flight.throttle=0;flight.carrierLaunched=false;flight.carrierArrested=true;
+    if(!flight._arrestNotice){addFeed("DECK RECOVERY · AIRCRAFT SECURED");flight._arrestNotice=true}
+   }else if(overDeck&&!flight.carrierLaunched&&playerModel.position.y<=5.8){
+    playerModel.position.y=5;flight.vs=0;
+    if(flight.speed>=launchSpeed&&playerModel.position.z>-19){flight.carrierLaunched=true;flight.carrierArrested=false;flight.vs=Math.max(flight.vs,3.8);addFeed("DECK RUN · AIRCRAFT LAUNCHED")}
+   }
+  }
+  playerModel.position.y=clamp(playerModel.position.y,Math.max(2.45,heightAt(playerModel.position.x,playerModel.position.z)+2.45),145);
   flight.condition=clamp(flight.condition-(stall?.01:0),20,100);flight.fuel=Math.max(0,flight.fuel-dt*(.009+flight.throttle*.012)*profile.mass);flight.engine=clamp(flight.engine-(flight.fuel===0?.02:0),.35,1);
  }else if(heli){
   let collective=(keys.KeyR?1:0)-(keys.KeyF?1:0);flight.collective=clamp(flight.collective+collective*dt*.4,0,1);flight.pitch=clamp(flight.pitch+pi*dt*.36,-.48,.48);flight.roll=clamp(flight.roll+ri*dt*.52,-.55,.55);if(!pi)flight.pitch*=Math.pow(.993,dt*60);if(!ri)flight.roll*=Math.pow(.993,dt*60);flight.heading+=yi*dt*.48;flight.speed=THREE.MathUtils.damp(flight.speed,flight.throttle*profile.max,.35,dt);playerModel.position.addScaledVector(vec(-Math.sin(flight.heading),0,-Math.cos(flight.heading)),flight.speed*.18*dt);flight.vs=THREE.MathUtils.damp(flight.vs,(flight.collective-.48)*11-flight.vs*.15,.6,dt);playerModel.position.y=clamp(playerModel.position.y+flight.vs*dt,2,110);
@@ -498,7 +512,7 @@ function animate(){
   const fixed=1/60;let steps=0;
   while(simulationAccumulator>=fixed&&steps<5&&!matchEnded){
    elapsed+=fixed;timeLeft-=fixed;
-   updateFlight(fixed);updateDrones(fixed);updateFriendlies(fixed);updateObjectives(fixed);window.FRONTLINE_EXPANSION?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition,gLoad:flight?.gLoad});window.FRONTLINE_SIM?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition});
+   updateFlight(fixed);window.FRONTLINE_VEHICLE_MOTION?.tick({dt:fixed,elapsed,player:playerModel,agents:bots,flight});updateDrones(fixed);updateFriendlies(fixed);updateObjectives(fixed);window.FRONTLINE_EXPANSION?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition,gLoad:flight?.gLoad});window.FRONTLINE_SIM?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition});
    simulationAccumulator-=fixed;steps++;
   }
   updateHUD();updateAvionicsHUD();updateRadar();
