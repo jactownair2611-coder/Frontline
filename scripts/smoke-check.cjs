@@ -29,6 +29,7 @@ if (!fs.existsSync(indexPath)) {
 }
 
 const html = fs.readFileSync(indexPath, "utf8");
+const carrierOps = fs.readFileSync(path.join(root, "frontline-carrier-ops.js"), "utf8");
 const scriptTagPattern = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi;
 let match;
 
@@ -116,3 +117,19 @@ if (!html.includes("FRONTLINE_CARRIER_OPS?.initialize")) fail("Missing carrier/c
 if (!html.includes("userData.foldPanels")) fail("Missing carrier/cockpit feature: userData.foldPanels");
 if (!html.includes("function updatePhysicalCockpitSwitches()")) fail("Missing carrier/cockpit feature: function updatePhysicalCockpitSwitches()");
 if (!html.includes("cockpitUI")) fail("Missing carrier/cockpit feature: cockpitUI");
+if (!html.includes("function updateCarrierFlightOperations(dt)")) fail("Missing aircraft/cockpit/carrier feature: carrier approach physics");
+if (!html.includes("phase:\"ARRESTING\"")) fail("Missing aircraft/cockpit/carrier feature: carrier wire capture state");
+if (!html.includes("case \"HOOK\"")) fail("Missing aircraft/cockpit/carrier feature: tailhook cockpit control");
+if (!html.includes("analogGauges")) fail("Missing aircraft/cockpit/carrier feature: physical recovery instrumentation");
+if (!html.includes("title===\"DECK\"")) fail("Missing aircraft/cockpit/carrier feature: carrier deck page");
+if (!html.includes("options.foldable")) fail("Missing aircraft/cockpit/carrier feature: articulated fighter wing fold");
+if (!html.includes("Catmull-Rom interpolation")) fail("Missing aircraft/cockpit/carrier feature: smoothed fuselage profiles");
+if (!html.includes("const profile=[[0,0]")) fail("Missing aircraft/cockpit/carrier feature: high-resolution airfoil");
+if (!html.includes("playerModel.userData.slats")) fail("Missing aircraft/cockpit/carrier feature: animated slats and spoilers");
+if (!html.includes("fan.userData.rotorAssembly")) fail("Missing aircraft/cockpit/carrier feature: rotor assembly-only animation");
+if (!carrierOps.includes("function deckSlotFree(")) fail("Missing carrier AI feature: deck collision guard");
+if (!carrierOps.includes("function airspaceClear(")) fail("Missing carrier AI feature: airspace separation");
+if (!carrierOps.includes("traffic.launchOwner")) fail("Missing carrier AI feature: launch slot reservation");
+if (!carrierOps.includes("traffic.recoveryOwner")) fail("Missing carrier AI feature: recovery slot reservation");
+if (!carrierOps.includes("setTailhook(root,true)")) fail("Missing carrier AI feature: AI hook deployment");
+if (!carrierOps.includes("const blocked=aircraft.some")) fail("Missing carrier AI feature: tractor deck traffic hold");
