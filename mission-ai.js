@@ -10,7 +10,7 @@ function update(ctx){
  const usable=objectives||[];
  agents.forEach((u,i)=>{
   const root=u.root;if(!root)return;
-  const ai=u.ai||(u.ai={state:"PLANNING",taskIndex:i%Math.max(1,usable.length),speed:0,vs:0,heading:root.rotation.y,reportClock:0,stationClock:0,phase:i*1.9});
+  const ai=u.ai||(u.ai={state:"PLANNING",taskIndex:i%Math.max(1,usable.length),speed:0,vs:0,heading:root.rotation.y,reportClock:0,stationClock:0,lastSectorChange:0,phase:i*1.9});
   ai.phase+=dt;
   const kind=root.userData.kind||u.type;
   const air=kind==="air"||kind==="heli"||kind==="drone";
