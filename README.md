@@ -1,104 +1,62 @@
-# FRONTLINE — Combined-Platform Simulation
+# FRONTLINE — Combined Operations
 
-FRONTLINE is a standalone browser-based vehicle and aviation simulation. This repository contains the complete game at its root so it can be published directly with GitHub Pages.
+FRONTLINE is a fictional combined-platform browser simulation and campaign project. It is designed around aircraft, rotorcraft, naval vessels, submarines, ground vehicles, carrier operations, strategic objectives and friendly mission coordination.
 
 ## Play
 
-Open [index.html](./index.html). To publish it, enable GitHub Pages for the `main` branch and the repository root. Three.js r128 is loaded from a CDN, so the game needs an internet connection when it starts.
+The game entry point is [index.html](./index.html). The command screen now includes a visible **PLAY FRONTLINE** button, platform selector, theatre selector, operation planner, support configuration and livery selection.
 
-## Hangar
+To publish as a website:
+1. Open repository **Settings → Pages**.
+2. Select **Deploy from a branch**.
+3. Select branch `main` and folder `/ (root)`.
+4. Save and wait for GitHub Pages to publish.
 
-The current hangar contains **43 fictional platform variants**:
+Three.js r128 is loaded from a CDN, so the browser needs internet access at startup.
 
-- **Fixed-wing aircraft:** fighter, interceptor, bomber, transport, trainer, support aircraft, maritime patrol, aerial-service/tanker, airborne coordination and survey UAVs.
-- **Rotary wing:** utility, scout, heavy-lift, search-and-rescue and tilt-rotor platforms.
-- **Naval:** frigate, destroyer, cruiser, carrier, amphibious ship, fleet support ship, corvette, patrol craft, research vessel, replenishment ship and icebreaker.
-- **Subsea:** deep-ocean submarine.
-- **Ground:** tracked support vehicle, armoured carrier, reconnaissance vehicle, infantry mobility vehicle, engineering carrier, logistics truck, bridge engineer, mobile sensor, recovery vehicle, medical vehicle, scout utility vehicle, air-safety support vehicle and command post.
+## Current platforms
 
-## Individual aircraft model library
+The hangar contains 43 fictional platform variants across fixed-wing aircraft, helicopters, survey drones, naval ships, a submarine and ground vehicles. Major fixed-wing types have dedicated geometry profiles and cockpit suite profiles.
 
-Aircraft-specific geometry is maintained separately in [aircraft-library.js](./aircraft-library.js). Nine major aircraft have individual fuselage cross-section profiles, wing planforms, tailplane positions, engine mounting heights and model-specific exterior assemblies; they are not just recolours of one generic outline:
+## Current systems
 
-- **Vesper fighter / Rook interceptor:** forward canards, canted twin fins, wing-root fairings and dedicated nose fittings.
-- **Aster bomber:** long-range dorsal navigation blister, separate observation glazing, long tailplane and engine fairings.
-- **Atlas transport:** high-tail configuration, long cabin window rows, landing-gear sponsons and an animated cargo ramp.
-- **Peregrine trainer:** tandem canopy arrangement, paired access steps and instructor cockpit details.
-- **Cinder support aircraft:** twin-tail configuration and optical survey fairings.
-- **Mariner patrol aircraft:** dorsal sensor disc, observation windows, sensor fairings and maritime survey details.
-- **Longreach tanker/service aircraft:** visual-only hose fairings, support pods and service fittings.
-- **Beacon airborne coordination aircraft:** large dorsal radome, command glazing and external antenna details.
+- Aircraft flight dynamics module with fixed-step updates, lift/drag approximations, control response, stall indications and systems state.
+- Rotorcraft handling with collective/cyclic controls, rotor RPM and ground-effect approximations.
+- Ship, submarine and ground vehicle handling.
+- Five generated theatres.
+- Carrier deck environment and carrier departure/return exercise.
+- Eight operation profiles: airspace control, strategic reconnaissance, convoy protection, search and rescue, carrier operations, land logistics/territory control, fleet control and autonomous systems coordination.
+- Friendly mission AI with formation/escort roles, objective assignment, dynamic re-tasking, terrain-aware A* routing for ground support, collision avoidance, station keeping and reporting.
+- Cockpit displays, common avionics controls and aircraft-specific cockpit layouts.
+- Local campaign progression stored in browser `localStorage`.
 
-Vehicle-family detailing is maintained in [platform-detail-library.js](./platform-detail-library.js). Helicopters add engine/transmission housings, rotor-head and swashplate fittings, cabin glazing, landing gear and rescue equipment. Ships add tiered bridges, walkways, radomes, lifeboats and deck-edge details. Ground platforms add suspension and wheel assemblies, track rollers, hub caps, grilles, vision blocks and exterior service panels.
+## Aircraft-specific models and cockpits
 
-The builders create original procedural Three.js geometry at runtime. They are more detailed than the original blocky meshes, but are not imported PBR/GLB asset packs, scanned vehicles or individually sculpted DCS-quality production models.
+- [aircraft-library.js](./aircraft-library.js): dedicated geometry profiles and custom exterior details for major aircraft.
+- [cockpit-suites.js](./cockpit-suites.js): separate instrument layouts, control hardware and display identities.
+- [flight-dynamics.js](./flight-dynamics.js): aircraft, rotorcraft, ship and ground handling functions.
+- [mission-ai.js](./mission-ai.js): friendly support-unit mission coordination and routing.
+- [platform-detail-library.js](./platform-detail-library.js): detailed helicopter, ship and ground-vehicle subassemblies.
 
-## Aircraft-specific cockpit suites
-
-The layouts are defined in [cockpit-suites.js](./cockpit-suites.js). Major aircraft have different screen arrangements, flight-deck hardware, standby gauges and instrument identities:
-
-- **Fighter / interceptor:** compact HUD glass cockpit and central control stick.
-- **Bomber:** multi-crew long-range navigation displays and yoke controls.
-- **Transport:** dual-pilot display arrangement, dual yokes and cabin/cargo controls.
-- **Trainer:** tandem controls and round standby-gauge cluster.
-- **Maritime patrol:** route, weather and survey displays.
-- **Tanker/service aircraft:** long-range support and fuel-management suite.
-- **Airborne coordination:** airspace overview and multi-screen crew layout.
-
-The cockpit has 32 shared controls plus four aircraft-specific controls for each major cockpit. The extra controls include HUD brightness, pitot heat, canopy controls, cabin pressurization, APU, de-icing, fuel balance, cargo ramp, weather display, survey sensor, instructor assist and data link. The shared panel also has friendly-support orders: hold position, rejoin formation, assist rescue, and resume assigned routes. Buttons change simulation state and instrument indications rather than acting as decoration.
-
-In cockpit view, the mouse remains available for buttons. Click the game view for mouse-look; press **F2** to release pointer-lock without pausing.
-
-## Flight and vehicle handling
-
-FRONTLINE uses a separate [flight-dynamics.js](./flight-dynamics.js) module and a fixed 60 Hz simulation step with bounded catch-up. The newer simulation is more detailed than the original arcade response:
-
-- **Fixed-wing aircraft:** air-density falloff with altitude, dynamic-pressure scaling, lift-coefficient / angle-of-attack response, induced and parasite drag, flap and gear drag, stall-speed changes, bank-induced lift loss, roll and pitch inertia, coordinated-turn response, trim, vertical acceleration, G-load indications, wind drift and light turbulence.
-- **Helicopters / quad-rotors:** rotor RPM spool and governor response, collective authority, rotor inertia approximation, vertical acceleration, cyclic pitch/roll, lateral velocity, translational lift and ground-effect changes.
-- **Ships:** throttle inertia, rudder response, anchor behavior, lateral drift and low-frequency wave motion.
-- **Submarines:** depth-rate control, depth hold and ballast state.
-- **Ground vehicles:** acceleration/braking response, steering authority based on speed, traction limits and suspension motion.
-
-These remain custom browser-simulation approximations, not a full validated six-degree-of-freedom flight model, professional-grade systems simulation or certified procedure trainer.
-
-## Theatres and missions
-
-Five generated theatres are available: coastal/island, alpine, desert, arctic and open-ocean environments. Terrain includes a heightfield, vertex-coloured ground, fog, rocks, vegetation, roads, runway markings, hangars, coastlines and port facilities.
-
-Mission profiles include patrol, reconnaissance, convoy escort, search and rescue, carrier exercises, ground mobility, fleet navigation and training-drone exercises. Carrier missions include deck markings, island/superstructure, approach-edge lights and parked aircraft. This is an early carrier-deck exercise, not a full catapult/arresting-wire simulation.
-
-## Friendly AI and progression
-
-Friendly support logic is separated into [mission-ai.js](./mission-ai.js). Agents use mission-state planning, role/task assignment, speed and turn limits, transit and station-keeping states, orbit/loiter points, terrain-clearance targets, local separation behavior and periodic observation reports. Ground support vehicles use cached A* routes across the generated heightfield to avoid water and costly steep terrain. Missions can assign escort, patrol, reconnaissance, maritime observation, rescue support, logistics convoy and carrier-deck support roles. Cockpit commands let you order units to hold, rejoin, assist rescue or resume their assigned mission routes.
-
-Training drones navigate between survey sectors and maintain separation rather than relying on a single random orbit. This is a substantial step beyond simple following, but it is not full pathfinding for every air/sea unit, nor DCS-level autonomous planning.
-
-Mission progression is saved in browser \`localStorage\`.
+These are custom procedural Three.js assets and simulation approximations. They are not professional scan-based/artist-authored GLB assets, and the flight model is not equivalent to DCS or a certified aerodynamic simulation.
 
 ## Controls
 
-- **W / S:** aircraft pitch; surface-vehicle throttle.
-- **A / D:** aircraft roll; surface steering.
-- **Q / E:** yaw or rudder.
+- **W / S:** pitch for aircraft; throttle for surface vehicles.
+- **A / D:** roll or steering.
+- **Q / E:** yaw / rudder.
 - **Shift / Ctrl:** throttle.
 - **R / F:** helicopter collective or submarine depth.
-- **G / B:** landing gear or surface brake / high-lift or auxiliary mode.
-- **Cockpit AI buttons:** hold the support group, rejoin formation, assist rescue, or resume assigned routes.
-- **V:** cockpit / external chase view.
-- **Click the game view:** enable mouse-look / pointer-lock.
-- **F2:** release pointer-lock without pausing in cockpit view.
-- **Left click while pointer-locked:** non-lethal sensor tag against training drones.
+- **G:** landing gear, anchor or ballast depending on platform.
+- **B:** flaps or auxiliary handling mode.
+- **V:** cockpit / external view.
+- **F2:** release pointer lock so cockpit controls can be clicked.
 - **Escape:** pause / resume.
 
-## Safety and scope
+## Scope and safety
 
-FRONTLINE is a fictional, non-graphic simulation. It does not include functional missiles, rockets, bombs, guns, cannons or real-world targeting systems. External mission equipment is limited to visual/support fittings, observation and logistics; training contacts use a non-lethal sensor-tag mechanic.
+FRONTLINE is a fictional, non-graphic combined-operations game. It supports platform customization, carrier operations, air/sea/land navigation, campaign objectives, logistics, rescue, reconnaissance and abstract control-zone contests. It does not implement functional missiles, rockets, bombs, guns, cannons, realistic targeting or real-world attack procedures. Vehicle external fittings are visual or support-oriented.
 
-## Technical notes
+## Development status
 
-- Standalone browser game; no build step or API key.
-- Three.js r128 is loaded from a CDN.
-- Aircraft geometry, platform details, cockpit profiles, flight dynamics and mission AI are separate JavaScript modules.
-- Physics advances on a fixed 60 Hz step to reduce frame-rate-dependent behavior.
-- Campaign data uses browser \`localStorage\`.
-- Static syntax checks and model-builder smoke checks pass; live browser handling, performance and visual QA are still needed.
+The command menu and deployment flow have been repaired and now expose a visible play button. Main JavaScript, aircraft geometry, cockpit profiles and mission AI pass static syntax checks. The project still needs live browser playtesting and significant future work in aerodynamic fidelity, rotor dynamics, sensor simulation, environmental systems, authored 3D assets, campaign depth and more sophisticated multi-agent planning. It should currently be described as an early combined-platform game prototype, not a DCS-level simulator.
