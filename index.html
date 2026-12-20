@@ -1106,8 +1106,39 @@ function updateObjectives(dt){
  if(missionPhase==="RETURN")checkMissionRecovery(dt);
 }
 function tagDrone(){let now=performance.now();if(now-lastShot<480)return;lastShot=now;raycaster.setFromCamera(new THREE.Vector2(0,0),camera);let list=[];bots.forEach(b=>{if(!b.disabled)b.root.traverse(o=>{if(o.isMesh){o.userData.drone=b;list.push(o)}})});let hit=raycaster.intersectObjects(list,false)[0];if(hit){let b=hit.object.userData.drone;b.health--;if(b.health<=0){b.disabled=true;b.root.visible=false;disabled++;score+=100;addFeed("EXERCISE DRONE TAGGED +100");notify("Autonomous contact identified.")}else addFeed("DRONE IDENTIFIED · SENSOR TAG")}else addFeed("SENSOR PING · NO TRAINING CONTACT")}
-function updateRadar(){let c=$("radar"),x=c.getContext("2d"),w=c.width,h=c.height;x.clearRect(0,0,w,h);x.fillStyle="#091510";x.fillRect(0,0,w,h);x.strokeStyle="#4b674c";for(let r=18;r<62;r+=18){x.beginPath();x.arc(w/2,h/2,r,0,Math.PI*2);x.stroke()}let k=.38;objectives.forEach(o=>{let X=w/2+(o.pos.x-playerModel.position.x)*k,Y=h/2+(o.pos.z-playerModel.position.z)*k;x.fillStyle=o.done?"#8fe2a3":"#dec486";x.fillRect(X-3,Y-3,6,6)});bots.forEach(b=>{if(b.disabled)return;let X=w/2+(b.root.position.x-playerModel.position.x)*k,Y=h/2+(b.root.position.z-playerModel.position.z)*k;if(X>0&&X<w&&Y>0&&Y<h){x.fillStyle="#e78d77";x.beginPath();x.arc(X,Y,2.7,0,Math.PI*2);x.fill()}});wingmen.forEach(u=>{let X=w/2+(u.root.position.x-playerModel.position.x)*k,Y=h/2+(u.root.position.z-playerModel.position.z)*k;x.fillStyle="#75c7d7";x.fillRect(X-2,Y-2,4,4)});x.fillStyle="#f1f3db";x.fillRect(w/2-2,h/2-2,4,4)}
-function updateHUD(){let mm=Math.max(0,Math.floor(timeLeft/60)),ss=Math.max(0,Math.floor(timeLeft%60));$("time").textContent=String(mm).padStart(2,"0")+":"+String(ss).padStart(2,"0");$("score").textContent=String(score).padStart(3,"0");$("shield").textContent=Math.round(flight?.condition??100)+"%";$("shieldfill").style.width=(flight?.condition??100)+"%";let c=flight?.condition??100;$("condition").textContent=c>72?"NOMINAL":c>35?"CAUTION":"CHECK SYSTEMS";$("condition").style.color=c>72?"#c0e4a6":c>35?"#eac37b":"#ed827d";$("rank").textContent=rankName();if($("systems"))$("systems").textContent=profile.domain.toUpperCase()+" · "+(flight?.stall?"STALL WARNING":gearDown?"GEAR DOWN":"GEAR UP")+" · "+(flapsDown?"FLAPS EXT":"FLAPS RETRACT");$("vehicleRead").textContent=Math.round(flight?.speed||0)+" SIM";$("altRead").textContent=Math.abs(Math.round(playerModel?.position.y||0))+" M";$("missionName").textContent=MISSIONS[mission][0];$("missionBrief").textContent=MAPS[theatre].name}
+function updateRadar(){
+ const c=$("radar"),ctx=c.getContext("2d"),w=c.width,h=c.height,cx=w/2,cy=h/2;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle="#091510";ctx.fillRect(0,0,w,h);
+ ctx.strokeStyle="#4b674c";ctx.lineWidth=1;
+ for(let r=18;r<62;r+=18){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke()}
+ const scale=.38;
+ const point=(pos)=>({x:cx+(pos.x-playerModel.position.x)*scale,y:cy+(pos.z-playerModel.position.z)*scale});
+ objectives.forEach(o=>{
+  const p=point(o.pos);ctx.fillStyle=o.done?"#8fe2a3":"#dec486";
+  if(p.x>2&&p.x<w-2&&p.y>2&&p.y<h-2)ctx.fillRect(p.x-3,p.y-3,6,6);
+ });
+ bots.forEach(b=>{
+  if(b.disabled)return;const p=point(b.root.position);
+  if(p.x>0&&p.x<w&&p.y>0&&p.y<h){ctx.fillStyle="#e78d77";ctx.beginPath();ctx.arc(p.x,p.y,2.7,0,Math.PI*2);ctx.fill()}
+ });
+ wingmen.forEach(u=>{const p=point(u.root.position);if(p.x>0&&p.x<w&&p.y>0&&p.y<h){ctx.fillStyle="#75c7d7";ctx.fillRect(p.x-2,p.y-2,4,4)}});
+ if(homeBase){
+  const p=point(homeBase),inside=p.x>10&&p.x<w-10&&p.y>10&&p.y<h-10;
+  const dx=p.x-cx,dy=p.y-cy;
+  let hx=inside?p.x:clamp(p.x,10,w-10),hy=inside?p.y:clamp(p.y,10,h-10);
+  ctx.strokeStyle="#83e0a1";ctx.lineWidth=2;
+  if(!inside){ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(hx,hy);ctx.stroke()}
+  ctx.fillStyle="#10241a";ctx.fillRect(hx-7,hy-7,14,14);
+  ctx.strokeStyle="#83e0a1";ctx.strokeRect(hx-7,hy-7,14,14);
+  ctx.fillStyle="#b7f4c5";ctx.font="bold 10px ui-monospace,monospace";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("H",hx,hy);
+  if(missionPhase==="RETURN"){
+   ctx.fillStyle="#b7f4c5";ctx.font="8px ui-monospace,monospace";ctx.textAlign="center";ctx.fillText("RTB",hx,hy+13);
+  }
+ }
+ ctx.fillStyle="#f1f3db";ctx.fillRect(cx-2,cy-2,4,4);
+ ctx.textAlign="left";ctx.textBaseline="alphabetic";
+}
+function updateHUD(){let mm=Math.max(0,Math.floor(timeLeft/60)),ss=Math.max(0,Math.floor(timeLeft%60));$("time").textContent=String(mm).padStart(2,"0")+":"+String(ss).padStart(2,"0");$("score").textContent=String(score).padStart(3,"0");$("shield").textContent=Math.round(flight?.condition??100)+"%";$("shieldfill").style.width=(flight?.condition??100)+"%";let c=flight?.condition??100;$("condition").textContent=c>72?"NOMINAL":c>35?"CAUTION":"CHECK SYSTEMS";$("condition").style.color=c>72?"#c0e4a6":c>35?"#eac37b":"#ed827d";$("rank").textContent=rankName();if($("systems"))$("systems").textContent=profile.domain.toUpperCase()+" · "+(flight?.stall?"STALL WARNING":gearDown?"GEAR DOWN":"GEAR UP")+" · "+(flapsDown?"FLAPS EXT":"FLAPS RETRACT");$("vehicleRead").textContent=Math.round(flight?.speed||0)+" SIM";$("altRead").textContent=Math.abs(Math.round(playerModel?.position.y||0))+" M";$("missionName").textContent=MISSIONS[mission][0];$("missionBrief").textContent=MAPS[theatre].name+" · "+(missionPhase==="STARTUP"?"COLD START":missionPhase==="READY"?"READY TO DEPART":missionPhase==="ACTIVE"?"OBJECTIVES ACTIVE":missionPhase==="RETURN"?"RETURN TO BASE":"");}
 function endMission(win){if(matchEnded)return;window.FRONTLINE_EXPANSION?.finish(win);window.FRONTLINE_SIM?.finish();matchEnded=true;running=false;paused=true;document.exitPointerLock?.();if(win){score+=500;completed++;xp+=score;localStorage.setItem("frontline_campaign_xp",xp);localStorage.setItem("frontline_campaign_missions",completed)}localStorage.setItem("frontline_best",Math.max(score,+(localStorage.getItem("frontline_best")||0)));$("resultTitle").textContent=win?"MISSION COMPLETE":"MISSION TIME EXPIRED";$("resultText").textContent=win?"All objectives completed and the vehicle safely recovered at its home base or carrier. Campaign experience awarded.":"The operation timed out before a safe return. Your debrief has been saved.";let n=objectives.filter(o=>o.done).length;$("resultBeacons").textContent=n+" / 3";$("resultDrones").textContent=disabled;$("resultShield").textContent=Math.round(flight.condition)+"%";$("result").classList.remove("hidden");updateHUD()}
 function updateBrief(){selected=$("vehicleSelect").value;theatre=$("mapSelect").value;mission=$("missionSelect").value;store=$("equipmentSelect").value;livery=$("liverySelect").value;profile=VEHICLES[selected];let a=VEHICLES[selected],b=MAPS[theatre],c=MISSIONS[mission],d=STORES[store];$("vehicleBrief").innerHTML="<b>"+a.name+"</b> · "+a.domain.toUpperCase()+"<div class='spec'>"+a.max+" SIM CLASS · "+b.name+"<br>"+b.name+": generated terrain and facilities<br>"+c[0]+" · "+c[1]+"<br>"+d[0]+": "+d[1]+"</div>"}
 function addHUD(){let status=$("status");if(!$("vehicleRead")){let a=document.createElement("div");a.className="stat panel";a.innerHTML="<small>SIM SPEED</small><strong id='vehicleRead'>000</strong>";status.appendChild(a);let b=document.createElement("div");b.className="stat panel";b.innerHTML="<small>ALT / DEPTH</small><strong id='altRead'>000 M</strong>";status.appendChild(b)}
