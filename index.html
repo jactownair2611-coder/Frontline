@@ -104,7 +104,7 @@
 .command-footer{display:flex;justify-content:space-between;gap:12px;padding:10px 2px 0;border-top:1px solid #2b3d31;font:7px ui-monospace,monospace;letter-spacing:.13em;color:#6f826e}
 @media(max-width:850px){#menu .command-shell{width:min(760px,calc(100vw - 24px));max-height:calc(100vh - 24px)}.command-grid{grid-template-columns:1fr;gap:12px}.hero-panel{padding:17px}.hero-panel .missions{grid-template-columns:repeat(3,minmax(0,1fr))!important}.hero-panel .mission{display:block!important;min-height:58px!important}.hero-panel .mission b{display:block!important;margin-bottom:4px}.hero-stats{margin-top:12px}}
 @media(max-width:560px){#menu{padding:8px!important;align-items:flex-start}.command-topbar{align-items:flex-start}.topbar-meta{max-width:130px;line-height:1.5;justify-content:flex-end;text-align:right;font-size:7px}.command-grid{padding-top:10px}.hero-panel{padding:14px}#menu .hero-panel .title{font-size:37px}.hero-panel .missions{grid-template-columns:1fr!important}.hero-panel .mission{display:flex!important;min-height:34px!important}.hero-panel .mission b{display:block!important;margin:0!important;flex-basis:88px!important}.hero-stats strong{font-size:17px}#menu .deploygrid{grid-template-columns:1fr 1fr;gap:8px}.quick-keys span{flex:1 1 42%}.command-footer{font-size:6px}}
-@media(max-height:720px) and (min-width:851px){#menu .command-shell{max-height:calc(100vh - 18px);padding-top:12px;padding-bottom:9px}.command-grid{padding:10px 0;gap:12px}.hero-panel{padding:13px}.#menu .hero-panel .title{font-size:39px;margin:10px 0 8px}.hero-divider{margin:11px 0 9px}.hero-stats{margin-top:10px;padding-top:8px}.#menu .deployment{padding:9px}.#menu .deploygrid{gap:6px 8px;margin-top:8px}.#menu .deploygrid select{height:30px}.planner-quick{margin-top:8px}.#menu .actions{margin-top:8px}.command-footer{padding-top:7px}}
+@media(max-height:720px) and (min-width:851px){#menu .command-shell{max-height:calc(100vh - 18px);padding-top:12px;padding-bottom:9px}.command-grid{padding:10px 0;gap:12px}.hero-panel{padding:13px}#menu .hero-panel .title{font-size:39px;margin:10px 0 8px}.hero-divider{margin:11px 0 9px}.hero-stats{margin-top:10px;padding-top:8px}.#menu .deployment{padding:9px}.#menu .deploygrid{gap:6px 8px;margin-top:8px}.#menu .deploygrid select{height:30px}.planner-quick{margin-top:8px}.#menu .actions{margin-top:8px}.command-footer{padding-top:7px}}
 
 </style>
 </head>
@@ -532,8 +532,9 @@ function makeGround(id,parent){let p=VEHICLES[id],g=new THREE.Group(),armor=mat(
    }
    [-1,1].forEach(end=>{let idler=mesh(g,new THREE.TorusGeometry(.31,.09,10,18),detail);idler.position.set(x+side*.13,.66,end*p.length*.34);idler.rotation.y=Math.PI/2});
   }else{
-   for(let n=0;n<4;n++){
-    const z=-p.length*.29+n*(p.length*.58/3),pivot=new THREE.Group();g.add(pivot);pivot.position.set(x,.55,z);
+   const wheelCount=id==="jeep"?2:(id==="truck"||id==="mobilehq"||id==="ambulance"?3:4);
+   for(let n=0;n<wheelCount;n++){
+    const z=-p.length*.29+n*(p.length*.58/Math.max(1,wheelCount-1)),pivot=new THREE.Group();g.add(pivot);pivot.position.set(x,.55,z);
     const wheel=mesh(pivot,new THREE.TorusGeometry(.3,.105,10,18),dark);wheel.rotation.y=Math.PI/2;wheel.userData.motionWheel=true;
     const hub=mesh(pivot,new THREE.CylinderGeometry(.13,.13,.12,12),detail);hub.rotation.z=Math.PI/2;
     suspension.push({pivot,baseY:.55,travel:.32,droop:.12,radius:.405,velocity:0,compression:0,phase:n*1.17+side*.5,side});
@@ -951,7 +952,28 @@ function addHelicopterDetail(g,id,p,body,edge,glass){
  // Exhausts, tail-drive access hatch and landing lamps.
  for(let side of [-1,1]){let exh=mesh(g,new THREE.CylinderGeometry(.16,.21,.7,12),dark);exh.position.set(side*.54,2.23,-.1);exh.rotation.x=Math.PI/2;let hatch=mesh(g,new THREE.BoxGeometry(.04,.5,1.15),metal);hatch.position.set(side*.79,1.45,5.25)}
  let lamp=mesh(g,new THREE.SphereGeometry(.14,12,10),mat(0xe0d8ad,.2,.2));lamp.position.set(0,.95,-3.03);
- for(let side of [-1,1]){let cross=tube(g,vec(side*.95,.08,-1.6),vec(side*.95,.08,2.4),.045,metal);cross.userData.skidBrace=true}
+ if(id==="rescueheli"){
+  // Hoist drum, support arm and visible recovery cable.
+  const winch=mesh(g,new THREE.CylinderGeometry(.24,.24,.48,14),dark);winch.rotation.z=Math.PI/2;winch.position.set(.92,2.0,.05);
+  tube(g,vec(.92,2.04,.05),vec(1.45,2.04,.05),.07,metal);
+  tube(g,vec(1.15,1.9,.05),vec(1.15,.45,.05),.025,metal);
+  const hook=mesh(g,new THREE.TorusGeometry(.13,.035,8,14),metal);hook.position.set(1.15,.4,.05);hook.rotation.x=Math.PI/2;
+ }
+ if(id==="heavyheli"){
+  // Wide utility sponsons and an underslung cargo attachment point.
+  for(let side of [-1,1]){
+   let pod=mesh(g,new THREE.CylinderGeometry(.42,.48,3.2,16),dark);pod.rotation.x=Math.PI/2;pod.position.set(side*1.18,1.25,1.5);
+   let cap=mesh(g,new THREE.SphereGeometry(.34,14,10),metal);cap.position.set(side*1.18,1.25,3.08);
+  }
+  tube(g,vec(0,.6,2.0),vec(0,-.72,2.25),.055,metal);
+  const hook=mesh(g,new THREE.TorusGeometry(.18,.045,8,16),metal);hook.position.set(0,-.82,2.25);hook.rotation.x=Math.PI/2;
+ }
+ if(id==="scoutheli"){
+  let turret=mesh(g,new THREE.SphereGeometry(.32,16,12),dark);turret.position.set(0,.98,-3.18);
+  let lens=mesh(g,new THREE.SphereGeometry(.16,14,10),glass);lens.position.set(0,.98,-3.42);
+  for(let side of [-1,1])tube(g,vec(side*.35,1.75,2.2),vec(side*.35,2.45,2.2),.025,metal);
+ }
+ if(id!=="heavyheli")for(let side of [-1,1]){let cross=tube(g,vec(side*.95,.08,-1.6),vec(side*.95,.08,2.4),.045,metal);cross.userData.skidBrace=true}
 }
 function addSurveyDroneDetail(g,body,edge){
  let lens=mesh(g,new THREE.SphereGeometry(.19,16,12),new THREE.MeshPhysicalMaterial({color:0x75c9d4,metalness:.3,roughness:.1,clearcoat:1}));lens.position.set(0,-.2,-.62);
