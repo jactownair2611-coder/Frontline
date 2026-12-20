@@ -69,9 +69,9 @@ Mission profiles include patrol, reconnaissance, convoy escort, search and rescu
 
 ## Friendly AI and progression
 
-Friendly support logic is separated into [mission-ai.js](./mission-ai.js). Agents use mission-state planning, role/task assignment, speed and turn limits, transit and station-keeping states, orbit/loiter points, terrain-clearance targets, local separation behavior and periodic observation reports. Missions can assign escort, patrol, reconnaissance, maritime observation, rescue support, logistics convoy and carrier-deck support roles. Cockpit commands let you order units to hold, rejoin, assist rescue or resume their assigned mission routes.
+Friendly support logic is separated into [mission-ai.js](./mission-ai.js). Agents use mission-state planning, role/task assignment, speed and turn limits, transit and station-keeping states, orbit/loiter points, terrain-clearance targets, local separation behavior and periodic observation reports. Ground support vehicles use cached A* routes across the generated heightfield to avoid water and costly steep terrain. Missions can assign escort, patrol, reconnaissance, maritime observation, rescue support, logistics convoy and carrier-deck support roles. Cockpit commands let you order units to hold, rejoin, assist rescue or resume their assigned mission routes.
 
-Training drones navigate between survey sectors and maintain separation rather than relying on a single random orbit. The AI is more structured, but does not yet perform full pathfinding around every obstacle or DCS-level autonomous planning.
+Training drones navigate between survey sectors and maintain separation rather than relying on a single random orbit. This is a substantial step beyond simple following, but it is not full pathfinding for every air/sea unit, nor DCS-level autonomous planning.
 
 Mission progression is saved in browser \`localStorage\`.
 
