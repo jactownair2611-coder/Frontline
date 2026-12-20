@@ -10,7 +10,10 @@ function profile(id){
   strike:{stations:[[-8,.035,.06,1.02],[-7,.21,.2,1.02],[-5,.5,.43,1.02],[-2,.66,.52,1.02],[1,.62,.48,1.02],[4,.39,.32,1.02],[7,.06,.08,1.02]],wing:{root:5.1,tip:.9,sweep:2.55,y:.87},tail:{span:3.2,root:2.25,tip:.7,sweep:.85,y:1.03,z:5.55},canopy:[0,1.56,-3.2,.52,.31,1.5],engineY:1.0,engineCount:2},
   patrol:{stations:[[-17,.07,.1,1.35],[-15,.42,.42,1.35],[-11,.85,.72,1.35],[-5,1.18,.91,1.35],[0,1.37,1.02,1.35],[7,1.25,.94,1.35],[12,.86,.7,1.35],[16,.38,.36,1.35],[18,.06,.08,1.35]],wing:{root:7.8,tip:2.95,sweep:2.25,y:1.85},tail:{span:3.8,root:2.8,tip:.85,sweep:.85,y:1.5,z:13.2},canopy:[0,2.03,-10.5,.66,.38,1.7],engineY:1.28,engineCount:4},
   tanker:{stations:[[-21,.07,.1,1.35],[-19,.48,.46,1.35],[-14,1.02,.82,1.35],[-7,1.38,1.02,1.35],[0,1.52,1.12,1.35],[8,1.44,1.08,1.35],[14,1.08,.84,1.35],[19,.43,.39,1.35],[22,.06,.08,1.35]],wing:{root:8.6,tip:3.5,sweep:2.8,y:1.82},tail:{span:4.0,root:3.0,tip:.9,sweep:.9,y:1.42,z:17.0},canopy:[0,2.12,-12,.68,.39,1.8],engineY:1.28,engineCount:4},
-  awacs:{stations:[[-19,.07,.09,1.34],[-16,.46,.44,1.34],[-12,1.0,.78,1.34],[-6,1.35,1.0,1.34],[0,1.48,1.1,1.34],[7,1.42,1.05,1.34],[13,.98,.78,1.34],[18,.4,.37,1.34],[20,.06,.08,1.34]],wing:{root:8.5,tip:3.45,sweep:2.45,y:1.86},tail:{span:3.9,root:3.05,tip:.9,sweep:1.0,y:1.4,z:15.4},canopy:[0,2.1,-11,.68,.39,1.72],engineY:1.29,engineCount:4}
+  awacs:{stations:[[-19,.07,.09,1.34],[-16,.46,.44,1.34],[-12,1.0,.78,1.34],[-6,1.35,1.0,1.34],[0,1.48,1.1,1.34],[7,1.42,1.05,1.34],[13,.98,.78,1.34],[18,.4,.37,1.34],[20,.06,.08,1.34]],wing:{root:8.5,tip:3.45,sweep:2.45,y:1.86},tail:{span:3.9,root:3.05,tip:.9,sweep:1.0,y:1.4,z:15.4},canopy:[0,2.1,-11,.68,.39,1.72],engineY:1.29,engineCount:4},
+  uav:{stations:[[-5.6,.035,.06,1.2],[-4.8,.16,.15,1.2],[-3.4,.28,.25,1.2],[-1.4,.38,.32,1.2],[1.2,.34,.28,1.2],[3.4,.25,.22,1.2],[5.1,.12,.13,1.2],[5.8,.03,.05,1.2]],wing:{root:2.25,tip:.3,sweep:1.2,y:1.25},tail:{span:2.35,root:1.05,tip:.28,sweep:.55,y:1.36,z:4.55},canopy:[0,1.46,-3.15,.3,.2,.82],engineType:"pusher-prop",engineCount:1,enginePositions:[[0,1.3,3.35]],propRadius:.18,gear:{mainZ:1.25}},
+  loiteruav:{stations:[[-6.5,.03,.05,1.32],[-5.4,.15,.14,1.32],[-3.2,.25,.23,1.32],[0,.34,.29,1.32],[3.2,.25,.23,1.32],[5.7,.13,.13,1.32],[6.5,.03,.05,1.32]],wing:{root:2.0,tip:.22,sweep:.42,y:1.42},tail:{span:2.8,root:1.12,tip:.25,sweep:.42,y:1.5,z:5.25},canopy:[0,1.55,-3.1,.27,.18,.72],engineType:"pusher-prop",engineCount:1,enginePositions:[[0,1.45,4.0]],propRadius:.2,gear:{mainZ:1.65}},
+  stealthuav:{stations:[[-6,.06,.08,.82],[-5.1,.35,.2,.82],[-3.1,.55,.23,.82],[-.6,.48,.2,.82],[2.5,.28,.16,.82],[5.5,.06,.07,.82]],wing:{root:3.25,tip:.08,sweep:5.2,y:.72},tail:false,canopy:[0,1.02,-3.3,.3,.15,1.05],engineType:"pusher-prop",engineCount:1,enginePositions:[[0,1.0,2.65]],propRadius:.16,gear:{mainZ:1.15}}
  };
  return shapes[id]||null;
 }
@@ -116,6 +119,39 @@ function build(id,a){
   for(let side of [-1,1]){windowRow(side,8,-8.3,2.1,1.8,1.22);for(let j=0;j<3;j++)antenna(side*(.8+j*.25),2.05,4.6+j*.55,.35)}
   let commandBlister=sphere(0,2.05,-8.5,.75,.34,1.25,sensor);
   result.family="airspace-command";
+ }else if(id==="uav"){
+  // Twin-boom surveillance layout with a pusher propeller, narrow cockpit and raised sensor pod.
+  [-1,1].forEach(side=>{
+   tube(g,vec(side*.82,1.1,1.1),vec(side*.92,1.18,5.6),.095,metal);
+   fin(side*.92,1.15,5.45,1.05,1.25,body,side*.08);
+   sphere(side*.92,1.02,2.9,.12,.12,.25,dark);
+   antenna(side*.58,1.48,1.9,.35);
+  });
+  sphere(0,.9,-4.65,.22,.18,.36,sensor);
+  box(0,.82,4.55,1.25,.1,.85,dark);
+  result.family="twin-boom-survey-uav";
+ }else if(id==="loiteruav"){
+  // High-aspect-ratio endurance airframe with twin tail booms and a raised observation fairing.
+  [-1,1].forEach(side=>{
+   tube(g,vec(side*.72,1.17,1.0),vec(side*.82,1.28,6.1),.075,metal);
+   fin(side*.82,1.2,5.95,.82,1.15,body,side*.18);
+   antenna(side*.6,1.64,2.7,.45);
+   sphere(side*.82,.94,3.4,.18,.18,.55,dark);
+  });
+  sphere(0,1.62,-3.85,.24,.2,.58,sensor);
+  box(0,1.1,5.5,2.25,.09,.44,metal);
+  result.family="endurance-survey-uav";
+ }else if(id==="stealthuav"){
+  // Tailless flying-wing survey vehicle with low-profile center body and blended sensor apertures.
+  [-1,1].forEach(side=>{
+   let chine=wing(g,side,2.15,1.55,.22,1.25,.76,body);chine.position.set(side*.15,.04,-1.1);result.parts.push(chine);
+   box(side*1.35,.55,.92,.95,.055,.42,edge,0,0,side*.08);
+   box(side*1.4,.47,.15,.48,.025,.58,mark);
+   sphere(side*.85,.6,-1.25,.13,.1,.22,dark);
+  });
+  sphere(0,1.14,-3.0,.38,.14,.85,edge);
+  sphere(0,.65,-4.6,.2,.13,.28,sensor);
+  result.family="tailless-flying-wing-survey";
  }else{
   // General surveillance aircraft still receive model-specific external fitting and inspection details.
   [-1,1].forEach(side=>{antenna(side*.62,1.5,3.2,.42);let panel=box(side*.8,.45,.3,.62,.035,.8,mark)});
