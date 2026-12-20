@@ -377,10 +377,10 @@ function makePlane(id,parent){
   const panel=mesh(pivot,new THREE.BoxGeometry(Math.max(.72,span*.14),.055,1.28),edge);panel.position.x=side*span*.055;panel.position.z=.02;
   ailerons.push({pivot,side});
  });
- const elevatorPivot=new THREE.Group();g.add(elevatorPivot);elevatorPivot.position.set(0,shape.tail?.y||1,shape.tail?.z||5.8);
- const elevator=mesh(elevatorPivot,new THREE.BoxGeometry(Math.max(1.8,p.span*.31),.055,.72),edge);elevator.position.z=.42;
+ const elevatorPivot=new THREE.Group();g.add(elevatorPivot);elevatorPivot.position.set(0,tail?.y||1,tail?.z||5.8);
+ if(tail){const elevator=mesh(elevatorPivot,new THREE.BoxGeometry(Math.max(1.8,p.span*.31),.055,.72),edge);elevator.position.z=.42}
  const rudderPivot=new THREE.Group();g.add(rudderPivot);rudderPivot.position.set(0,2.05,5.3);
- const rudder=mesh(rudderPivot,new THREE.BoxGeometry(.075,1.35,.88),edge);rudder.position.y=.42;
+ if(tail&&id!=="uav"&&id!=="loiteruav"){const rudder=mesh(rudderPivot,new THREE.BoxGeometry(.075,1.35,.88),edge);rudder.position.y=.42}
  g.userData={kind:"air",flaps,gear,rotors:[],fans,stores,modelProfile:id,wings:primaryWings,controlSurfaces:{ailerons,elevatorPivot,rudderPivot}};
  addAirframeDetail(g,id,p,body,edge,glass);
  g.userData.authored=window.FRONTLINE_AIRCRAFT_LIBRARY?.build?.(id,{THREE,g,p,body,edge,glass,mesh,mat,vec,tube,wing,canopy,loft})||null;
@@ -1148,7 +1148,8 @@ function updateFlight(dt){
   cs.rudderPivot.rotation.y=THREE.MathUtils.damp(cs.rudderPivot.rotation.y,clamp(flight.sideslip||0,-.5,.5)*.65,5,dt);
  }
  if(playerModel.userData.wings){const flex=clamp(((flight.gLoad||1)-1)*.018,-.018,.065);playerModel.userData.wings.forEach(w=>{w.rotation.z=w.userData.side*flex})}
- if(playerModel.userData.rotors)playerModel.userData.rotors.forEach((r,i)=>{r.rotation.y+=dt*(heli?34*(flight.rotorRpm||1):14);if(i===1&&heli)r.rotation.x+=dt*22});
+ if(playerModel.userData.rotors)playerModel.userData.rotors.forEach((r,i)=>{if(i===1&&heli){r.rotation.x+=dt*22}else r.rotation.y+=dt*(heli?34*(flight.rotorRpm||1):14)});
+ if(playerModel.userData.fans)playerModel.userData.fans.forEach(f=>f.rotation.z+=dt*(f.userData.rotationSpeed||0));
  if(playerModel.userData.platformDetail?.parts){
   const flex=clamp((flight.gLoad||1)-1,-.6,2)*.012;
   playerModel.userData.platformDetail.parts.forEach(o=>{if(o.userData.hinge==="cabin-door")o.rotation.y=flight.cabinDoors?-.6:0});
