@@ -252,6 +252,7 @@ const PAINT={olive:0x66775b,navy:0x506d7c,desert:0xb29a70,arctic:0xc2cbc9,carbon
 let renderer,scene,camera,clock,raycaster,worldRoot,playerModel,profile,flight,carrierModel=null,wingmen=[],bots=[],objectives=[],effects=[];
 let mode="cockpit",running=false,paused=true,locked=false,matchEnded=false,elapsed=0,timeLeft=600,score=0,disabled=0,lastShot=0,lastGear=0,lastFlaps=0,lastView=0,lastViewInput=false,gearDown=true,flapsDown=false;
 let xp=+(localStorage.getItem("frontline_campaign_xp")||0),completed=+(localStorage.getItem("frontline_campaign_missions")||0),selected="fighter",theatre="coast",mission="patrol",store="sensor",livery="olive",keys={},feed=[],yaw=0,pitch=0,mouseLook=false,oldPos=new THREE.Vector3();
+let homeBase=null,launchOrigin=null,baseMarker=null,missionPhase="STARTUP",cockpitPanelExpanded=false,recoveryHold=0;
 let HUD={};
 const vec=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function mat(c,r=.7,m=.2){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m})}
@@ -679,21 +680,114 @@ function buildCockpit(){
 function drawScreen(o,title,lines,accent){let c=o.canvas,x=c.getContext("2d");x.fillStyle="#07110f";x.fillRect(0,0,c.width,c.height);x.strokeStyle="#3c644e";x.lineWidth=4;x.strokeRect(3,3,c.width-6,c.height-6);x.fillStyle=accent||"#9bdaa4";x.font="bold 26px monospace";x.fillText(title,18,38);x.strokeStyle="#355b48";x.beginPath();x.moveTo(15,52);x.lineTo(497,52);x.stroke();x.font="20px monospace";x.fillStyle="#cce5c8";lines.forEach((l,i)=>x.fillText(l,18,88+i*40));o.tex.needsUpdate=true}
 function updateCockpit(){if(!camera.userData.panel)return;let s=camera.userData.panel.userData.screens;if(!s||!flight)return;let sp=Math.round(flight.speed),alt=Math.round(playerModel.position.y),hdg=(Math.round((flight.heading*180/Math.PI)+360)%360).toString().padStart(3,"0"),thr=Math.round(flight.throttle*100);drawScreen(s.left,"FLIGHT DATA",["SPD  "+sp+" SIM","ALT  "+Math.abs(alt)+" M","HDG  "+hdg+"°","THR  "+thr+" %","V/S  "+flight.vs.toFixed(1)],"#9dd5b1");drawScreen(s.right,"SYSTEMS",["GEAR "+(gearDown?"DOWN":"UP"),"FLAPS "+(flapsDown?"EXT":"RETR"),"FUEL  "+Math.round(flight.fuel)+" %","ENGINE "+Math.round(flight.engine*100)+" %","STRUCT "+Math.round(flight.condition)+" %"],"#9dc4df");drawScreen(s.mini,"NAV",["WP "+(objectives.filter(o=>!o.done).length),"WX "+(theatre.toUpperCase().slice(0,5))], "#d7c58f")}
 function buildWorld(){
- if(worldRoot){scene.remove(worldRoot);disposeWorldResources(worldRoot);worldRoot=null}worldRoot=new THREE.Group();scene.add(worldRoot);bots=[];objectives=[];wingmen=[];effects=[];carrierModel=null;
+ if(worldRoot){scene.remove(worldRoot);disposeWorldResources(worldRoot);worldRoot=null}
+ worldRoot=new THREE.Group();scene.add(worldRoot);bots=[];objectives=[];wingmen=[];effects=[];carrierModel=null;
  let map=MAPS[theatre],wx=window.FRONTLINE_SIM?.environment?.()||{},tod=wx.timeOfDay||"Dawn",night=tod==="Night",dusk=tod==="Dusk",noon=tod==="Noon";
  let sky=night?0x07131d:dusk?0x765c5a:noon?map.sky:0x9c9b87;
  let fogFar=(wx.visibility??1)*280+115;scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,Math.max(90,fogFar*.38),fogFar);
  worldRoot.add(new THREE.HemisphereLight(night?0x70869b:0xe1e9e0,night?0x111c25:0x384339,night?.58:dusk?.92:1.25));
- let sun=new THREE.DirectionalLight(night?0x8aa6c5:dusk?0xffa76d:0xffecd0,night?.32:dusk?1.05:noon?1.85:1.45);sun.position.set(-90,150,75);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;worldRoot.add(sun);
+ let sun=new THREE.DirectionalLight(night?0x8aa6c5:dusk?0xffa76d:0xffecd0,night?.32:dusk?1.05:noon?1.85:1.45);
+ sun.position.set(-90,150,75);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-220;sun.shadow.camera.right=220;sun.shadow.camera.top=220;sun.shadow.camera.bottom=-220;worldRoot.add(sun);
  buildTerrain();
- if(mission==="carrier"&&profile.domain==="air")addCarrier();
- let startX=profile.domain==="ground"?-65:0,startZ=theatre==="coast"||theatre==="islands"?83:45,y=profile.alt||0;
- if(profile.domain==="ground")y=heightAt(startX,startZ)+.2;
- if(mission==="carrier"&&profile.domain==="air"){startX=0;startZ=-35;y=5}
- if(profile.domain==="naval"||profile.domain==="sub")startZ=0;
- playerModel=makePlatform(selected,worldRoot);playerModel.position.set(startX,y,startZ);playerModel.rotation.order="YXZ";
- flight={speed:profile.domain==="air"?(mission==="carrier"?0:profile.cruise):profile.domain==="heli"?20:profile.domain==="naval"?5:profile.domain==="sub"?4:0,throttle:profile.domain==="air"?(mission==="carrier"?0:.42):.18,carrierLaunched:false,carrierArrested:false,carrierCatapult:0,carrierWire:-1,heading:mission==="carrier"?0:Math.PI, pitch:0,roll:0,vs:0,collective:.47,condition:100,fuel:100,engine:1,gear:true,stall:false,trim:0,flaps:0,electrical:true,hydraulic:true,fuelPump:true,engineRunning:true,rotorRpm:1,rotorGovernor:true,lights:true,antiIce:false,parkingBrake:false,apu:false,pressurization:true,pitotHeat:false,canopyHeat:false,canopyLatched:true,deice:false,fuelBalance:true,cargoDoor:false,surveySensor:true,supportTransfer:false,instructorAssist:false,hudBrightness:100,mapLight:true};
- yaw=0;pitch=0;buildCockpit();addSupport();buildObjectives();spawnDrones();
+ const carrierAir=mission==="carrier"&&profile.domain==="air";
+ if(carrierAir)addCarrier();
+ let startX=0,startZ=0,startY=0,heading=0;
+ if(profile.domain==="air"){
+  if(carrierAir){startX=0;startZ=-35;startY=5;heading=0}
+  else if(theatre==="islands"){startX=-5;startZ=88;startY=heightAt(startX,startZ)+2.45;heading=0}
+  else{startX=-78;startZ=58;startY=heightAt(startX,startZ)+2.45;heading=0}
+ }else if(profile.domain==="heli"){
+  startX=-60;startZ=14;startY=heightAt(startX,startZ)+1.8;heading=0;
+ }else if(profile.domain==="ground"){
+  startX=-65;startZ=83;startY=heightAt(startX,startZ)+.2;heading=0;
+ }else if(profile.domain==="naval"||profile.domain==="sub"){
+  startX=-20;startZ=0;startY=profile.domain==="sub"?-8:1.8;heading=0;
+ }
+ playerModel=makePlatform(selected,worldRoot);
+ playerModel.position.set(startX,startY,startZ);playerModel.rotation.order="YXZ";playerModel.rotation.y=heading;
+ flight={
+  speed:0,throttle:0,carrierLaunched:false,carrierArrested:false,carrierCatapult:0,carrierWire:-1,
+  heading,pitch:0,roll:0,vs:0,collective:.47,condition:100,fuel:100,engine:0,gear:true,stall:false,
+  trim:0,flaps:0,electrical:false,hydraulic:false,fuelPump:false,engineRunning:false,startRequested:false,startTimer:0,
+  rotorRpm:0,rotorGovernor:true,lights:false,antiIce:false,parkingBrake:true,anchor:true,ballast:false,apu:false,
+  pressurization:true,pitotHeat:false,canopyHeat:false,canopyLatched:true,deice:false,fuelBalance:true,cargoDoor:false,
+  surveySensor:true,supportTransfer:false,instructorAssist:false,hudBrightness:100,mapLight:true
+ };
+ launchOrigin=playerModel.position.clone();
+ if(carrierAir)homeBase=carrierModel?carrierModel.localToWorld(vec(0,5,0)):playerModel.position.clone();
+ else if(profile.domain==="air"){
+  const bx=theatre==="islands"?-5:-78,bz=theatre==="islands"?88:0;
+  homeBase=vec(bx,heightAt(bx,bz)+2.45,bz);
+ }else homeBase=playerModel.position.clone();
+ missionPhase="STARTUP";recoveryHold=0;
+ createHomeMarker();
+ yaw=0;pitch=0;mode="cockpit";cockpitPanelExpanded=false;
+ gearDown=true;flapsDown=false;
+ buildCockpit();addSupport();buildObjectives();spawnDrones();
+}
+function createHomeMarker(){
+ if(!homeBase||!worldRoot)return;
+ const marker=new THREE.Group();worldRoot.add(marker);
+ const y=profile.domain==="naval"?1.9:profile.domain==="sub"?0:heightAt(homeBase.x,homeBase.z)+.16;
+ const ring=mesh(marker,new THREE.TorusGeometry(7,.22,8,40),mat(0x79d99a,.36,.4));ring.rotation.x=-Math.PI/2;ring.position.set(homeBase.x,y,homeBase.z);
+ const mast=mesh(marker,new THREE.CylinderGeometry(.12,.18,6,10),mat(0x3d5545,.55,.3));mast.position.set(homeBase.x,y+3,homeBase.z);
+ const lamp=mesh(marker,new THREE.SphereGeometry(.42,14,10),new THREE.MeshBasicMaterial({color:0x9ae6ad}));lamp.position.set(homeBase.x,y+6.1,homeBase.z);
+ const glow=new THREE.PointLight(0x70d996,.7,28);glow.position.copy(lamp.position);marker.add(glow);
+ marker.visible=false;baseMarker=marker;
+}
+function setMissionPhase(next){
+ missionPhase=next;recoveryHold=0;
+ const labels={
+  STARTUP:"COLD START · COMPLETE THE VEHICLE STARTUP CHECKLIST",
+  READY:"SYSTEMS READY · RELEASE PARKING BRAKE / ANCHOR TO DEPART",
+  ACTIVE:"MISSION ACTIVE · COMPLETE THE THREE ASSIGNED CHECKPOINTS",
+  RETURN:"OBJECTIVES COMPLETE · RETURN TO YOUR BASE OR CARRIER"
+ };
+ if($("task"))$("task").textContent=labels[next]||labels.STARTUP;
+ if(baseMarker)baseMarker.visible=next==="RETURN";
+ addFeed(labels[next]||next);
+ syncCockpitUI();
+}
+function updateMissionDeparture(){
+ if(missionPhase!=="READY"||!flight||!launchOrigin)return;
+ const moved=Math.hypot(playerModel.position.x-launchOrigin.x,playerModel.position.z-launchOrigin.z);
+ const agl=playerModel.position.y-heightAt(playerModel.position.x,playerModel.position.z);
+ let departed=false;
+ if(profile.domain==="air"){
+  departed=mission==="carrier"&&carrierModel?!!flight.carrierLaunched:(moved>22&&flight.speed>profile.cruise*.34&&agl>7);
+ }else if(profile.domain==="heli"){
+  departed=moved>16&&flight.speed>3&&playerModel.position.y>launchOrigin.y+4;
+ }else if(profile.domain==="ground"){
+  departed=moved>18&&flight.speed>2.5;
+ }else if(profile.domain==="naval"){
+  departed=moved>24&&flight.speed>2.5&&!flight.anchor;
+ }else if(profile.domain==="sub"){
+  departed=moved>18&&flight.speed>1.5&&!flight.anchor;
+ }
+ if(departed)setMissionPhase("ACTIVE");
+}
+function checkMissionRecovery(dt){
+ if(missionPhase!=="RETURN"||!homeBase)return;
+ if(profile.domain==="air"&&mission==="carrier"&&carrierModel){
+  if(flight.carrierArrested){addFeed("CARRIER RECOVERY COMPLETE · AIRCRAFT SECURED");endMission(true)}
+  return;
+ }
+ const distance=Math.hypot(playerModel.position.x-homeBase.x,playerModel.position.z-homeBase.z);
+ const agl=playerModel.position.y-heightAt(playerModel.position.x,playerModel.position.z);
+ let recovered=false;
+ if(profile.domain==="air"){
+  recovered=distance<17&&agl<7&&agl>0&&flight.speed<profile.cruise*.58&&gearDown&&flight.parkingBrake;
+ }else if(profile.domain==="heli"){
+  recovered=distance<15&&agl<5.5&&flight.speed<5&&flight.parkingBrake;
+ }else if(profile.domain==="ground"){
+  recovered=distance<13&&flight.speed<1.4&&flight.parkingBrake;
+ }else if(profile.domain==="naval"){
+  recovered=distance<22&&flight.speed<2&&flight.anchor;
+ }else if(profile.domain==="sub"){
+  recovered=distance<20&&flight.speed<1.5&&flight.anchor&&Math.abs(playerModel.position.y-homeBase.y)<5;
+ }
+ if(recovered)recoveryHold+=dt;else recoveryHold=0;
+ if(recoveryHold>=1.35){addFeed("HOME BASE RECOVERY COMPLETE · VEHICLE SECURED");endMission(true)}
 }
 function buildObjectives(){
  const layouts={
