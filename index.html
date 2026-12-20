@@ -178,6 +178,26 @@ let HUD={};
 const vec=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function mat(c,r=.7,m=.2){return new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m})}
 function mesh(parent,g,m){let o=new THREE.Mesh(g,m);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function disposeWorldResources(root){
+ if(!root)return;
+ const geometries=new Set(),materials=new Set(),textures=new Set();
+ root.traverse(o=>{
+  if(o.geometry?.dispose)geometries.add(o.geometry);
+  if(o.material){
+   const list=Array.isArray(o.material)?o.material:[o.material];
+   list.forEach(m=>{
+    if(!m)return;
+    materials.add(m);
+    Object.keys(m).forEach(k=>{const v=m[k];if(v&&v.isTexture)textures.add(v)});
+   });
+  }
+  if(o.skeleton?.boneTexture)textures.add(o.skeleton.boneTexture);
+ });
+ textures.forEach(t=>t.dispose());
+ materials.forEach(m=>m.dispose());
+ geometries.forEach(g=>g.dispose());
+ root.clear();
+}
 function tube(parent,a,b,r,m,r2){let d=b.clone().sub(a),o=mesh(parent,new THREE.CylinderGeometry(r2||r,r,d.length(),10),m);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(vec(0,1,0),d.normalize());return o}
 function loft(parent,stations,m,seg=20){let p=[],idx=[];stations.forEach(([z,rx,ry,cy])=>{for(let i=0;i<=seg;i++){let a=i/seg*Math.PI*2;p.push(Math.cos(a)*rx,cy+Math.sin(a)*ry,z)}});for(let j=0;j<stations.length-1;j++)for(let i=0;i<seg;i++){let a=j*(seg+1)+i,b=a+seg+1;idx.push(a,b,a+1,b,b+1,a+1)}let g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();m.side=THREE.DoubleSide;return mesh(parent,g,m)}
 function wing(parent,side,span,root,tip,sweep,y,m){let xs=[0,.08,.2,.36,.54,.72,.88,1],p=[],ix=[];xs.forEach(t=>{let x=t*span,ch=root+(tip-root)*Math.pow(t,.92),lead=-root*.38+sweep*t,th=.035+(root*.105)*(1-t*.78),camber=.035*Math.sin(t*Math.PI);p.push(side*x,y+camber+th,lead,side*x,y+camber+th*.72,lead+ch*.34,side*x,y+camber+th*.22,lead+ch*.78,side*x,y+camber,lead+ch,side*x,y+camber-th*.22,lead+ch*.78,side*x,y+camber-th*.72,lead+ch*.34,side*x,y+camber-th,lead)});for(let i=0;i<xs.length-1;i++)for(let j=0;j<7;j++){let next=(j+1)%7,a=i*7+j,b=i*7+next,c=(i+1)*7+next,d=(i+1)*7+j;ix.push(a,b,c,a,c,d)}let g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();m.side=THREE.DoubleSide;return mesh(parent,g,m)}
@@ -297,8 +317,8 @@ function heightAt(x,z){let n=Math.sin(x*.026)*Math.cos(z*.021)+Math.sin((x+z)*.0
 function buildTerrain(){
  let size=420,N=130,pos=[],cols=[],idx=[];for(let z=0;z<=N;z++)for(let x=0;x<=N;x++){let wx=(x/N-.5)*size,wz=(z/N-.5)*size,h=heightAt(wx,wz);pos.push(wx,h,wz);let c=h<0?[.16,.25,.28]:theatre==="arctic"?[.66,.72,.7]:theatre==="desert"?[.56,.45,.29]:theatre==="alpine"&&h>18?[.47,.51,.49]:[.29,.39,.28];let variation=Math.sin(wx*.15)*Math.cos(wz*.13)*.035;cols.push(c[0]+variation,c[1]+variation,c[2]+variation)}
  for(let z=0;z<N;z++)for(let x=0;x<N;x++){let a=z*(N+1)+x,b=a+N+1;idx.push(a,b,a+1,b,b+1,a+1)}
- let g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));g.setIndex(idx);g.computeVertexNormals();mesh(worldRoot,g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,side:THREE.DoubleSide}));
- let water=mesh(worldRoot,new THREE.PlaneGeometry(700,700),new THREE.MeshStandardMaterial({color:0x315d68,roughness:.32,metalness:.28,transparent:true,opacity:.95}));water.rotation.x=-Math.PI/2;water.position.y=-.25;water.userData.water=true;
+ let g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));g.setIndex(idx);g.computeVertexNormals();let ground=mesh(worldRoot,g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98}));ground.castShadow=false;
+ let water=mesh(worldRoot,new THREE.PlaneGeometry(700,700),new THREE.MeshStandardMaterial({color:0x315d68,roughness:.32,metalness:.28,transparent:true,opacity:.95}));water.rotation.x=-Math.PI/2;water.position.y=-.25;water.userData.water=true;water.castShadow=false;water.receiveShadow=false;
  // Airfield and taxi apron
  if(theatre!=="islands"){let run=mesh(worldRoot,new THREE.BoxGeometry(22,.25,138),mat(0x424b49,.94,.02));run.position.set(-78,heightAt(-78,0)+.1,0);for(let z=-62;z<62;z+=12){let dash=mesh(worldRoot,new THREE.BoxGeometry(.38,.03,5),mat(0xd6d5c4));dash.position.set(-78,heightAt(-78,z)+.27,z)}
   for(let i=0;i<4;i++){let z=-51+i*32,h=heightAt(-109,z);let hang=mesh(worldRoot,new THREE.BoxGeometry(23,9,20),mat(0x69766c));hang.position.set(-110,h+4.5,z);let roof=mesh(worldRoot,new THREE.BoxGeometry(24,.8,21),mat(0x303c37));roof.position.set(-110,h+9.2,z);for(let x=0;x<2;x++){let door=mesh(worldRoot,new THREE.BoxGeometry(.12,5.5,5),mat(0x28342f));door.position.set(-98,h+3,z-3+x*6)}}
@@ -431,7 +451,7 @@ function buildCockpit(){
 function drawScreen(o,title,lines,accent){let c=o.canvas,x=c.getContext("2d");x.fillStyle="#07110f";x.fillRect(0,0,c.width,c.height);x.strokeStyle="#3c644e";x.lineWidth=4;x.strokeRect(3,3,c.width-6,c.height-6);x.fillStyle=accent||"#9bdaa4";x.font="bold 26px monospace";x.fillText(title,18,38);x.strokeStyle="#355b48";x.beginPath();x.moveTo(15,52);x.lineTo(497,52);x.stroke();x.font="20px monospace";x.fillStyle="#cce5c8";lines.forEach((l,i)=>x.fillText(l,18,88+i*40));o.tex.needsUpdate=true}
 function updateCockpit(){if(!camera.userData.panel)return;let s=camera.userData.panel.userData.screens;if(!s||!flight)return;let sp=Math.round(flight.speed),alt=Math.round(playerModel.position.y),hdg=(Math.round((flight.heading*180/Math.PI)+360)%360).toString().padStart(3,"0"),thr=Math.round(flight.throttle*100);drawScreen(s.left,"FLIGHT DATA",["SPD  "+sp+" SIM","ALT  "+Math.abs(alt)+" M","HDG  "+hdg+"°","THR  "+thr+" %","V/S  "+flight.vs.toFixed(1)],"#9dd5b1");drawScreen(s.right,"SYSTEMS",["GEAR "+(gearDown?"DOWN":"UP"),"FLAPS "+(flapsDown?"EXT":"RETR"),"FUEL  "+Math.round(flight.fuel)+" %","ENGINE "+Math.round(flight.engine*100)+" %","STRUCT "+Math.round(flight.condition)+" %"],"#9dc4df");drawScreen(s.mini,"NAV",["WP "+(objectives.filter(o=>!o.done).length),"WX "+(theatre.toUpperCase().slice(0,5))], "#d7c58f")}
 function buildWorld(){
- if(worldRoot)scene.remove(worldRoot);worldRoot=new THREE.Group();scene.add(worldRoot);bots=[];objectives=[];wingmen=[];effects=[];carrierModel=null;
+ if(worldRoot){scene.remove(worldRoot);disposeWorldResources(worldRoot);worldRoot=null}worldRoot=new THREE.Group();scene.add(worldRoot);bots=[];objectives=[];wingmen=[];effects=[];carrierModel=null;
  let map=MAPS[theatre],wx=window.FRONTLINE_SIM?.environment?.()||{},tod=wx.timeOfDay||"Dawn",night=tod==="Night",dusk=tod==="Dusk",noon=tod==="Noon";
  let sky=night?0x07131d:dusk?0x765c5a:noon?map.sky:0x9c9b87;
  let fogFar=(wx.visibility??1)*280+115;scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,Math.max(90,fogFar*.38),fogFar);
@@ -590,9 +610,9 @@ let keyG=false,keyB=false,keyV=false;
 function updateCamera(){if(mode==="cockpit"){let off=profile.domain==="ground"?vec(0,2.7,-.8):profile.domain==="naval"?vec(0,9,-9):profile.domain==="sub"?vec(0,4,-10):vec(0,profile.domain==="air"?1.6:1.6,-.7);playerModel.localToWorld(off);camera.position.copy(off);camera.rotation.order="YXZ";camera.rotation.set(flight.pitch+pitch,flight.heading+yaw,flight.roll);if(camera.userData.panel)camera.userData.panel.visible=true}else{let off=profile.domain==="air"?vec(0,5,profile.size*12):profile.domain==="naval"?vec(0,profile.size*18,profile.size*31):vec(0,7,14);playerModel.localToWorld(off);camera.position.lerp(off,.14);camera.lookAt(playerModel.position.clone().add(vec(0,1,0)));if(camera.userData.panel)camera.userData.panel.visible=false}}
 function updateDrones(dt){
  if(!objectives.length)return;
+ const behaviorSet=mission==="rescue"?["SEARCH GRID","LOW WATCH","RELAY ORBIT","SEARCH GRID"]:mission==="naval"?["LANE PATROL","BUOY ORBIT","HIGH WATCH","LANE PATROL"]:mission==="escort"?["RACETRACK","TRAIL WATCH","HIGH WATCH","RACETRACK"]:mission==="ground"?["ROAD PATROL","RIDGE WATCH","ROAD PATROL","LOW SURVEY"]:mission==="recon"||mission==="drone"?["GRID SWEEP","GRID SWEEP","HIGH WATCH","LOW SURVEY"]:["ORBIT","RACETRACK","HIGH WATCH","LOW SURVEY"];
  bots.forEach((b,i)=>{
   if(b.disabled)return;
-  const behaviorSet=mission==="rescue"?["SEARCH GRID","LOW WATCH","RELAY ORBIT","SEARCH GRID"]:mission==="naval"?["LANE PATROL","BUOY ORBIT","HIGH WATCH","LANE PATROL"]:mission==="escort"?["RACETRACK","TRAIL WATCH","HIGH WATCH","RACETRACK"]:mission==="ground"?["ROAD PATROL","RIDGE WATCH","ROAD PATROL","LOW SURVEY"]:mission==="recon"||mission==="drone"?["GRID SWEEP","GRID SWEEP","HIGH WATCH","LOW SURVEY"]:["ORBIT","RACETRACK","HIGH WATCH","LOW SURVEY"];
   const ai=b.ai||(b.ai={phase:i*1.6,heading:0,speed:0,taskIndex:i%objectives.length,reportClock:0,behavior:behaviorSet[i%4],direction:i%2?-1:1});
   ai.phase+=dt*(ai.behavior==="RACETRACK"?.11:.16)*ai.direction;
   const obj=objectives[ai.taskIndex%objectives.length];
