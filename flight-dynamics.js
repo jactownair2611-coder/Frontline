@@ -11,18 +11,19 @@ function fixedWing(f,input,cfg,dt,env={}){
  const density=atmosphere(env.altitude||0),speed=Math.max(0,f.speed||0),ratio=speed/cruise;
  const trim=clamp(f.trim||0,-.16,.16),flap= input.flaps?1:0,gear=input.gear?1:0;
  const headingDeg=((f.heading*180/Math.PI)%360+360)%360;
- let rollCmd=clamp(input.roll||0,-1,1)*.78;
- if(Number.isFinite(input.rollTarget))rollCmd=clamp(input.rollTarget,-.72,.72);
+ const selectedRoll=Number.isFinite(input.rollTarget)?clamp(input.rollTarget,-.72,.72):null;
+ const manualRollRate=Math.abs(input.roll||0)>.02?clamp(input.roll,-1,1)*.92:-(f.roll||0)*.42;
+ const targetRollRate=selectedRoll===null?manualRollRate:clamp((selectedRoll-(f.roll||0))*2.4,-.92,.92);
  const pitchCmd=clamp((input.pitch||0)*.38+trim+(input.autoPitch||0),-.58,.58);
  // Control surfaces have inertia and damping rather than snapping to their input.
- f.rollRate=damp(f.rollRate||0,rollCmd*1.65,3.8/(mass*.65),dt);
+ f.rollRate=damp(f.rollRate||0,targetRollRate,4.2/(mass*.65),dt);
  f.roll=clamp((f.roll||0)+f.rollRate*dt,-1.12,1.12);
  f.pitchRate=damp(f.pitchRate||0,(pitchCmd-(f.pitch||0))*2.1,2.9/(mass*.65),dt);
  f.pitch=clamp((f.pitch||0)+f.pitchRate*dt,-.68,.68);
  const flightPath=Math.atan2(f.vs||0,Math.max(12,speed));
  const aoa=f.pitch-flightPath;
  const alpha=clamp(aoa,-.34,.48);
- const clBase=.92+alpha*2.65+flap*.28;
+ const clBase=1.0+alpha*2.65+flap*.28;
  const cl=clamp(clBase,-.28,1.62);
  const q=(ratio*ratio)*density;
  const stallSpeed=cruise*(.39-flap*.055)*(1+(gear*.025));
