@@ -101,6 +101,17 @@ function buildShip(id,a){
   let bow=mesh(g,new THREE.ConeGeometry(p.span*.33,9,8),white);bow.rotation.x=Math.PI/2;bow.position.set(0,1,-p.length*.42);parts.push(bow);
   for(let side of [-1,1]){let shoulder=box(side*p.span*.24,1.0,-p.length*.28,p.span*.2,.4,8,metal);shoulder.rotation.y=side*.12}
  }
+ // Stern propulsion and steering details, plus hull portholes and bow fittings.
+ for(let side of [-1,1]){
+  const shaft=tube(g,vec(side*p.span*.075,.72,p.length*.34),vec(side*p.span*.11,.48,p.length*.48),.13,metal);parts.push(shaft);
+  const hub=mesh(g,new THREE.CylinderGeometry(.34,.34,.28,16),dark);hub.position.set(side*p.span*.11,.42,p.length*.47);hub.rotation.z=Math.PI/2;parts.push(hub);
+  for(let blade=0;blade<3;blade++){let prop=mesh(g,new THREE.BoxGeometry(.12,.72,.2),metal);prop.position.set(side*p.span*.11,.42,p.length*.47);prop.rotation.x=blade*Math.PI*2/3;prop.rotation.z=.22;parts.push(prop)}
+  const rudder=mesh(g,new THREE.BoxGeometry(.16,1.7,2.1),dark);rudder.position.set(side*p.span*.1,.45,p.length*.42);rudder.rotation.y=side*.08;parts.push(rudder);
+  for(let n=0;n<5;n++){let port=mesh(g,new THREE.SphereGeometry(.18,10,8),glass);port.position.set(side*p.span*.43,1.35,-p.length*.25+n*p.length*.105);port.scale.set(.12,1,.72);parts.push(port)}
+  const anchor=tube(g,vec(side*p.span*.36,1.45,-p.length*.43),vec(side*p.span*.36,.3,-p.length*.49),.045,metal);parts.push(anchor);
+ }
+ // Deck access panels and service hatches break up the large uninterrupted surfaces.
+ for(let n=0;n<5;n++){let hatch=box(-p.span*.23+n*p.span*.115,2.2,p.length*.12,.95,.045,1.35,dark);hatch.rotation.y=(n%2?-.025:.025)}
  return {parts};
 }
 function buildGround(id,a){
