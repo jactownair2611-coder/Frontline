@@ -1,5 +1,6 @@
 /* FRONTLINE vehicle motion layer — visual articulation driven by simulation state. */
 (()=>{"use strict";
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function tick({dt,elapsed,player,agents,flight,carrier}){
  const actors=[];if(player)actors.push({root:player,speed:flight?.speed||0,player:true});
  (agents||[]).forEach(a=>{if(a?.root)actors.push({root:a.root,speed:a.ai?.speed||a.speed||12,player:false})});
