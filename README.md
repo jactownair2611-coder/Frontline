@@ -93,3 +93,12 @@ The complete product vision, architecture proposal, mission framework, system sp
 The command screen now includes four selectable operation briefing cards: Carrier Strike Group Defense, Air Superiority Over the Strait, Coastal Amphibious Assault, and Armored Valley Push. Selecting a card synchronizes the existing operation selector and recommended platform, then displays the scenario description and its current three-sector/time-limit success and failure conditions. The hangar wording now clearly identifies the existing support-module configuration as a support fit, not a functional weapon-station editor.
 
 This update improves the deployment flow and mission briefing UX; it does not claim that the four scenarios yet have unique authored battlefields, functional weapon systems, dynamic enemy waves, or fully independent objective logic. FRONTLINE remains a fictional, non-graphic simulation focused on navigation, platform operation, logistics, rescue, and abstract control-zone objectives.
+
+
+## 3D world and mission presentation update
+
+The latest gameplay pass adds four mission-specific objective layouts with named locations and distinct procedural landmark dressing (radar/tower sites, logistics buildings, bridge checkpoints, helipads, coastal lights, survey masts and maritime buoys). The in-game A/B/C objective indicators now show abbreviated names and update their secured state.
+
+Carrier sorties now receive additional flight-deck dressing: deck-edge safety lines, visual catapult guide lanes, recovery-lane markings, arrestor-wire markings, elevator seams, blast-deflector panels, perimeter lights, parked aircraft and deck crew. Aircraft models now include independently animated aileron, elevator and rudder visual surfaces driven by the existing flight attitude state. Ship detail geometry also includes a more legible angled recovery lane and deck-system markings.
+
+These are procedural 3D presentation and gameplay-readability improvements, not claims of certified aircraft/carrier engineering simulation. Catapult and arrestor markings are visual; carrier launch/recovery physics, high-fidelity authored assets, and full scenario-specific AI behavior remain future work. Mission objectives continue to use the existing abstract three-zone control framework.
