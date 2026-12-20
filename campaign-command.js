@@ -116,7 +116,7 @@ function start(opts){
  renderLoadout();
  return def;
 }
-function setCommand(order){command=order;if(current)current.orders++;if($("commandState"))$("commandState").textContent="CURRENT ORDER: "+command;if($("toast")){ $("toast").textContent="COMMAND ACKNOWLEDGED · "+command;$("toast").style.display="block";setTimeout(()=>$("toast")&&($("toast").style.display="none"),1800)}}
+function setCommand(order){command=order;if(current)current.orders++;window.dispatchEvent(new CustomEvent("frontline:command",{detail:{order:command}}));if($("commandState"))$("commandState").textContent="CURRENT ORDER: "+command;if($("toast")){ $("toast").textContent="COMMAND ACKNOWLEDGED · "+command;$("toast").style.display="block";setTimeout(()=>$("toast")&&($("toast").style.display="none"),1800)}}
 function toggleMap(force){mapOpen=typeof force==="boolean"?force:!mapOpen;if($("commandMap"))$("commandMap").style.display=mapOpen?"block":"none";if(mapOpen&&$("campaignState"))$("campaignState").textContent="CAMPAIGN · "+campaign.territory+" sectors held · "+campaign.supplies+"% supplies · "+campaign.readiness+"% readiness · "+(current?command:"No active operation");}
 function tick(info){if(!current)return;current.events++;if($("campaignState")&&mapOpen)$("campaignState").textContent="LIVE · "+command+" · SIM TIME "+Math.floor(info?.elapsed||0)+"s · SUPPLIES "+campaign.supplies+"%";}
 function finish(win){
