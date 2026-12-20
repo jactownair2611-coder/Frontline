@@ -398,7 +398,7 @@ function buildWorld(){
  if(mission==="carrier"&&profile.domain==="air"){startX=0;startZ=-35;y=5}
  if(profile.domain==="naval"||profile.domain==="sub")startZ=0;
  playerModel=makePlatform(selected,worldRoot);playerModel.position.set(startX,y,startZ);playerModel.rotation.order="YXZ";
- flight={speed:profile.domain==="air"?(mission==="carrier"?0:profile.cruise):profile.domain==="heli"?20:profile.domain==="naval"?5:profile.domain==="sub"?4:0,throttle:profile.domain==="air"?(mission==="carrier"?.12:.42):.18,carrierLaunched:false,carrierArrested:false,heading:mission==="carrier"?0:Math.PI, pitch:0,roll:0,vs:0,collective:.47,condition:100,fuel:100,engine:1,gear:true,stall:false,trim:0,flaps:0,electrical:true,hydraulic:true,fuelPump:true,engineRunning:true,rotorRpm:1,rotorGovernor:true,lights:true,antiIce:false,parkingBrake:false,apu:false,pressurization:true,pitotHeat:false,canopyHeat:false,canopyLatched:true,deice:false,fuelBalance:true,cargoDoor:false,surveySensor:true,supportTransfer:false,instructorAssist:false,hudBrightness:100,mapLight:true};
+ flight={speed:profile.domain==="air"?(mission==="carrier"?0:profile.cruise):profile.domain==="heli"?20:profile.domain==="naval"?5:profile.domain==="sub"?4:0,throttle:profile.domain==="air"?(mission==="carrier"?0:.42):.18,carrierLaunched:false,carrierArrested:false,heading:mission==="carrier"?0:Math.PI, pitch:0,roll:0,vs:0,collective:.47,condition:100,fuel:100,engine:1,gear:true,stall:false,trim:0,flaps:0,electrical:true,hydraulic:true,fuelPump:true,engineRunning:true,rotorRpm:1,rotorGovernor:true,lights:true,antiIce:false,parkingBrake:false,apu:false,pressurization:true,pitotHeat:false,canopyHeat:false,canopyLatched:true,deice:false,fuelBalance:true,cargoDoor:false,surveySensor:true,supportTransfer:false,instructorAssist:false,hudBrightness:100,mapLight:true};
  yaw=0;pitch=0;buildCockpit();addSupport();buildObjectives();spawnDrones();
 }
 function buildObjectives(){
@@ -506,17 +506,20 @@ function updateDrones(dt){
  if(!objectives.length)return;
  bots.forEach((b,i)=>{
   if(b.disabled)return;
-  const ai=b.ai||(b.ai={phase:i*1.6,heading:0,speed:0,taskIndex:i%objectives.length,reportClock:0});
-  ai.phase+=dt*.16;
+  const ai=b.ai||(b.ai={phase:i*1.6,heading:0,speed:0,taskIndex:i%objectives.length,reportClock:0,behavior:["ORBIT","RACETRACK","HIGH WATCH","LOW SURVEY"][i%4],direction:i%2?-1:1});
+  ai.phase+=dt*(ai.behavior==="RACETRACK"?.11:.16)*ai.direction;
   const obj=objectives[ai.taskIndex%objectives.length];
-  const radius=mission==="recon"?27:19,angle=ai.phase+i*1.9;
-  const target=obj.pos.clone().add(vec(Math.cos(angle)*radius,profile.domain==="air"?12:profile.domain==="naval"?5:7,Math.sin(angle)*radius));
+  const radius=ai.behavior==="LOW SURVEY"?31:ai.behavior==="HIGH WATCH"?24:mission==="recon"?27:19,angle=ai.phase+i*1.9;
+  let offset=vec(Math.cos(angle)*radius,profile.domain==="air"?(ai.behavior==="HIGH WATCH"?25:ai.behavior==="LOW SURVEY"?4:12):profile.domain==="naval"?5:7,Math.sin(angle)*radius);
+  if(ai.behavior==="RACETRACK"){offset.x=Math.sin(angle*.55)*radius*1.5;offset.z=Math.cos(angle*.55)*radius*.55}
+  const target=obj.pos.clone().add(offset);
   const separation=vec();
   bots.forEach((other,j)=>{if(j===i||other.disabled)return;let d=b.root.position.distanceTo(other.root.position);if(d>0&&d<12)separation.add(b.root.position.clone().sub(other.root.position).normalize().multiplyScalar((12-d)*.5))});
   target.add(separation);
   const diff=target.clone().sub(b.root.position),dist=diff.length(),desired=Math.atan2(-diff.x,-diff.z),headingError=((desired-(ai.heading||0)+Math.PI*3)%(Math.PI*2))-Math.PI;
   ai.heading=(ai.heading||0)+clamp(headingError,-dt*.42,dt*.42);
-  ai.speed=THREE.MathUtils.damp(ai.speed,dist<8?3:7,.85,dt);
+  const cruise=ai.behavior==="HIGH WATCH"?9:ai.behavior==="LOW SURVEY"?5:ai.behavior==="RACETRACK"?8:7;
+  ai.speed=THREE.MathUtils.damp(ai.speed,dist<8?3:cruise,.85,dt);
   b.root.position.x+=-Math.sin(ai.heading)*ai.speed*dt+separation.x*dt*.05;
   b.root.position.z+=-Math.cos(ai.heading)*ai.speed*dt+separation.z*dt*.05;
   b.root.position.y=THREE.MathUtils.damp(b.root.position.y,target.y,1.2,dt);
