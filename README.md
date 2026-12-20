@@ -67,6 +67,22 @@ FRONTLINE is a fictional, non-graphic combined-operations game. It supports plat
 
 The command menu and deployment flow have been repaired and now expose a visible play button. Main JavaScript, aircraft geometry, cockpit profiles and mission AI pass static syntax checks. The project still needs live browser playtesting and significant future work in aerodynamic fidelity, rotor dynamics, sensor simulation, environmental systems, authored 3D assets, true multi-objective mission variation, campaign logistics effects, carrier deck traffic, submarine/ASW depth, mission editing, replay and more sophisticated multi-agent planning. The current tactical map is a schematic awareness display rather than a real sensor-fusion data link; the support-equipment performance figures are approximations; and carrier launch/recovery is not yet a complete deck-operation loop. It should currently be described as an early combined-platform game prototype, not a DCS-level simulator.
 
+## Additional simulation systems
+
+The latest systems milestone adds the following playable/inspectable layers:
+
+- **Carrier procedure panel** — press `K` for a staged deck workflow: taxi, catapult alignment, clearance, departure, recovery pattern, approach guidance, recovery confirmation and parking. This is a mission procedure flow, not yet a physically simulated catapult/tailhook.
+- **Environment panel** — press `K` then choose Weather & Sea to select calm, breeze, storm, fog or snow conditions and a time-of-day setting. Wind/gust/turbulence feed the flight environment; sea state drives ship pitch, roll, heave and current drift.
+- **Subsystem condition** — engine, hydraulics, electrical, sensors and structure have separate condition values, with initial stress response to sustained high-load operation. This is not yet hit-location or component-destruction damage.
+- **Subsurface awareness** — passive sonar state and abstract acoustic contact confidence for submarine gameplay; no weapon employment.
+- **Mission editor prototype** — press `J` to create and save local scenario unit/route definitions and command rules. Drag-and-drop map placement and direct world spawning are not connected yet.
+- **Sortie telemetry replay** — press `V` to inspect recent position, speed, altitude, condition and environment samples, and export the telemetry as JSON. A 3D playback viewer is still outstanding.
+- **Logistics** — local fuel, spares, parts and convoy stock with a resupply action.
+
+These additions are early functional systems, not a finished carrier simulator or AAA production. Professional artist-authored vehicle assets, physically exact carrier catapult/tailhook dynamics, full sensor fusion, hit-based component damage, working submarine thermal-layer acoustics, visual scenario placement, 3D replay playback, and campaign-wide logistics consequences remain future work. Browser gameplay testing is still required.
+
+**New controls:** `K` systems hub (carrier/environment/subsurface/logistics), `J` mission editor, `V` telemetry replay. The systems hub can also be opened with these keys during a sortie.
+
 ## Master design document
 
 The complete product vision, architecture proposal, mission framework, system specifications, roadmap, and test/acceptance plan are in [docs/MASTER_DESIGN_DOCUMENT.md](./docs/MASTER_DESIGN_DOCUMENT.md).
