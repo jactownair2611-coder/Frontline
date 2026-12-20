@@ -110,6 +110,7 @@ function start(opts){
  const key=opts?.mission||$("missionSelect")?.value||"patrol";
  const def=missions[key]||missions.patrol;
  current={key,started:Date.now(),orders:0,events:0,objectives:0};
+ def.objectives.forEach((label,i)=>{const el=$(["beacon-A","beacon-B","beacon-C"][i]);if(el){el.textContent=label.split(" ").slice(0,2).join(" ").toUpperCase();el.title=label;}});
  campaign.operations++;save();
  if($("task"))$("task").textContent=def.brief;
  if($("missionBrief"))$("missionBrief").textContent=def.name;
@@ -117,7 +118,7 @@ function start(opts){
  return def;
 }
 function setCommand(order){command=order;if(current)current.orders++;window.dispatchEvent(new CustomEvent("frontline:command",{detail:{order:command}}));if($("commandState"))$("commandState").textContent="CURRENT ORDER: "+command;if($("toast")){ $("toast").textContent="COMMAND ACKNOWLEDGED · "+command;$("toast").style.display="block";setTimeout(()=>$("toast")&&($("toast").style.display="none"),1800)}}
-function toggleMap(force){mapOpen=typeof force==="boolean"?force:!mapOpen;if($("commandMap"))$("commandMap").style.display=mapOpen?"block":"none";if(mapOpen&&$("campaignState"))$("campaignState").textContent="CAMPAIGN · "+campaign.territory+" sectors held · "+campaign.supplies+"% supplies · "+campaign.readiness+"% readiness · "+(current?command:"No active operation");}
+function toggleMap(force){mapOpen=typeof force==="boolean"?force:!mapOpen;if(mapOpen)document.exitPointerLock?.();if($("commandMap"))$("commandMap").style.display=mapOpen?"block":"none";if(mapOpen&&$("campaignState"))$("campaignState").textContent="CAMPAIGN · "+campaign.territory+" sectors held · "+campaign.supplies+"% supplies · "+campaign.readiness+"% readiness · "+(current?command:"No active operation");}
 function tick(info){if(!current)return;current.events++;if($("campaignState")&&mapOpen)$("campaignState").textContent="LIVE · "+command+" · SIM TIME "+Math.floor(info?.elapsed||0)+"s · SUPPLIES "+campaign.supplies+"%";}
 function finish(win){
  if(!current)return;
