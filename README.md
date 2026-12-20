@@ -27,6 +27,10 @@ The hangar contains 43 fictional platform variants across fixed-wing aircraft, h
 - Carrier deck environment and carrier departure/return exercise.
 - Eight operation profiles: airspace control, strategic reconnaissance, convoy protection, search and rescue, carrier operations, land logistics/territory control, fleet control and autonomous systems coordination.
 - Friendly mission AI with formation/escort roles, objective assignment, dynamic re-tasking, terrain-aware A* routing for ground support, collision avoidance, station keeping and reporting.
+- Four named operation briefings: Carrier Strike Group Defense, Air Superiority Over the Strait, Coastal Amphibious Assault and Armored Valley Push.
+- Support-only hangar/drydock slots for mapping, communications, rescue, cargo, weather, medical, survey and auxiliary-fuel modules. Their estimated mass changes the selected platform's mass, cruise and maximum-speed configuration.
+- Tactical command map (`M`) with friendly network status, schematic contact awareness and F1–F6 friendly commands. Hold, formation, reconnaissance, return, rescue and resupply orders change friendly AI stationing behaviour.
+- Persistent campaign layer tracking held sectors, supply level, readiness, operation history, successes, failures and credits across browser sessions.
 - Cockpit displays, common avionics controls and aircraft-specific cockpit layouts.
 - Local campaign progression stored in browser `localStorage`.
 
@@ -51,6 +55,8 @@ These are custom procedural Three.js assets and simulation approximations. They 
 - **B:** flaps or auxiliary handling mode.
 - **V:** cockpit / external view.
 - **F2:** release pointer lock so cockpit controls can be clicked.
+- **M:** open/close the tactical command picture.
+- **F1–F6:** issue hold, formation, reconnaissance, return, rescue or resupply commands.
 - **Escape:** pause / resume.
 
 ## Scope and safety
@@ -59,7 +65,7 @@ FRONTLINE is a fictional, non-graphic combined-operations game. It supports plat
 
 ## Development status
 
-The command menu and deployment flow have been repaired and now expose a visible play button. Main JavaScript, aircraft geometry, cockpit profiles and mission AI pass static syntax checks. The project still needs live browser playtesting and significant future work in aerodynamic fidelity, rotor dynamics, sensor simulation, environmental systems, authored 3D assets, campaign depth and more sophisticated multi-agent planning. It should currently be described as an early combined-platform game prototype, not a DCS-level simulator.
+The command menu and deployment flow have been repaired and now expose a visible play button. Main JavaScript, aircraft geometry, cockpit profiles and mission AI pass static syntax checks. The project still needs live browser playtesting and significant future work in aerodynamic fidelity, rotor dynamics, sensor simulation, environmental systems, authored 3D assets, true multi-objective mission variation, campaign logistics effects, carrier deck traffic, submarine/ASW depth, mission editing, replay and more sophisticated multi-agent planning. The current tactical map is a schematic awareness display rather than a real sensor-fusion data link; the support-equipment performance figures are approximations; and carrier launch/recovery is not yet a complete deck-operation loop. It should currently be described as an early combined-platform game prototype, not a DCS-level simulator.
 
 ## Master design document
 
