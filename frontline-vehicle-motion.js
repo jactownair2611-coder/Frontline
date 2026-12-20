@@ -1,12 +1,12 @@
 /* FRONTLINE vehicle motion layer — visual articulation driven by simulation state. */
 (()=>{"use strict";
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function tick({dt,elapsed,player,agents,flight,carrier}){
+function tick({dt,elapsed,player,agents,flight,carrier,terrainAt}){
  const actors=[];if(player)actors.push({root:player,speed:flight?.speed||0,player:true});
  (agents||[]).forEach(a=>{if(a?.root)actors.push({root:a.root,speed:a.ai?.speed||a.speed||12,player:false})});
  actors.forEach(({root,speed,player:isPlayer})=>{
   const kind=root.userData?.kind;
-  if(kind==="ground"&&root.userData.suspension){let left=0,right=0,front=0,rear=0;root.userData.suspension.forEach(w=>{const road=Math.sin(elapsed*2.15+w.phase)*.55+Math.sin(elapsed*.73+w.phase*1.7)*.25,target=clamp(.5+road*.5,0,1)*w.travel;const spring=(target-w.compression)*34-w.velocity*8;w.velocity+=spring*dt;w.compression=clamp(w.compression+w.velocity*dt,0,w.travel);w.pivot.position.y=w.baseY-w.compression;if(w.side<0)left+=w.compression;else right+=w.compression;if(w.pivot.position.z<0)front+=w.compression;else rear+=w.compression});const n=Math.max(1,root.userData.suspension.length/2);root.userData._suspRoll=(right-left)/n*.08;root.userData._suspPitch=(front-rear)/n*.05}
+  if(kind==="ground"&&root.userData.suspension){let left=0,right=0,front=0,rear=0;root.userData.suspension.forEach(w=>{const wp=root.localToWorld(w.pivot.position.clone()),groundY=typeof terrainAt==="function"?terrainAt(wp.x,wp.z):root.position.y,target=clamp(w.baseY-(groundY+w.radius-root.position.y)/(root.scale.y||1),-w.droop,w.travel);const spring=(target-w.compression)*38-w.velocity*9;w.velocity+=spring*dt;w.compression=clamp(w.compression+w.velocity*dt,-w.droop,w.travel);w.pivot.position.y=w.baseY-w.compression;if(w.side<0)left+=w.compression;else right+=w.compression;if(w.pivot.position.z<0)front+=w.compression;else rear+=w.compression});const n=Math.max(1,root.userData.suspension.length/2);root.userData._suspRoll=(right-left)/n*.08;root.userData._suspPitch=(front-rear)/n*.05}
   if(kind==="air")root.userData?.fans?.forEach(f=>{f.rotation.z+=dt*(speed>0?28:5)});
   if(kind==="ground"){
    root.traverse(o=>{if(o.userData?.motionWheel)o.rotation.x+=speed*.22*dt});
