@@ -82,6 +82,14 @@ function buildShip(id,a){
    }
   }
   for(let z=-p.length*.3;z<p.length*.3;z+=p.length*.11){let stripe=box(-p.span*.19,2.21,z,.16,.025,6,white)}
+  // Visual-only carrier deck systems: angled recovery lane, arrestor-wire markings,
+  // catapult guide strips, elevator seams and blast-deflector panels.
+  let landing=box(-p.span*.105,2.235,-2,p.span*.74,.035,p.length*.58,white);landing.rotation.y=.19;
+  for(let n=0;n<4;n++){let wire=box(0,2.27,-p.length*.16+n*4.2,p.span*.66,.035,.12,metal);wire.rotation.y=.19}
+  for(let x of [-7.5,-2.8,2.8]){let track=box(x,2.245,p.length*.035,.14,.035,p.length*.64,metal);track.rotation.y=x>0?-.012:0}
+  let elevator=box(p.span*.31,2.22,-p.length*.17,9.5,.12,12,dark);
+  for(let side of [-1,1]){let seam=box(p.span*.31+side*4.8,2.29,-p.length*.17,.1,.035,12,metal)}
+  for(let n=0;n<3;n++){let deflector=box(-p.span*.26+n*2.1,2.42,p.length*.17,1.45,.42,.24,metal);deflector.rotation.x=-.12}
  }
  // Type-specific support details: research cranes, replenishment rigs and icebreaker bow shoulders.
  if(id==="researchship"||id==="oiler"||id==="supplyship"){
