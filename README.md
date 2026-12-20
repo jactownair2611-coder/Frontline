@@ -183,3 +183,21 @@ The deployment flow now uses explicit cold-start and recovery phases rather than
 - The timer runs during the mission and return phases, not while the player is completing the cold-start sequence at base.
 
 **Validation boundary:** the startup, camera, mission-phase and recovery changes have passed static JavaScript checks; they have not yet been live-playtested across every platform. Carrier launch/recovery, landing thresholds, runway alignment and vessel berthing still need hands-on tuning. The physical cockpit and model geometry remain procedural approximations, not professionally authored simulation assets.
+
+## Carrier flight-deck AI and physical cockpit controls
+
+Carrier operations is now the default PLAY deployment. It creates a flat open-ocean scene with the carrier centered in the operating area. Two AI deck aircraft are initialized cold and dark and run an autonomous game-scale sortie cycle:
+
+- staggered cold-start and systems-check states;
+- engine spool animation and animated folding wing-tip panels;
+- deck taxi along carrier-local waypoints to separate launch lanes;
+- accelerated game-scale catapult departure;
+- a scripted patrol circuit around the carrier;
+- a staged recovery circuit that joins the angled deck approach;
+- touchdown, landing-area clearance, parking and turnaround.
+
+This is fictional gameplay choreography, not a real-world carrier operating procedure or a validated aerodynamic simulation. AI status transitions are sent to the mission event feed. Carrier aircraft use local deck coordinates so the carrier's world position and heading do not distort their taxi and route paths.
+
+The floating cockpit HTML overlay has been removed. The cockpit dashboard now contains physical 3D power, fuel, hydraulic, engine-start and parking-brake switches. With the mouse cursor released (F2), click a switch in the 3D cockpit to operate it; the existing 1–4 and P keyboard controls remain available. Switch illumination follows the current system state.
+
+**Model quality boundary:** the current aircraft and helicopter fleet still uses procedural airframe geometry and detail libraries. This pass adds visible carrier wing-fold animation and cockpit interaction, but does not replace the fleet with professionally authored high-detail aircraft assets. That model-art pass remains a separate next milestone.
