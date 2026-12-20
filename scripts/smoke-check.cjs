@@ -105,7 +105,7 @@ for (const requiredFlow of [
 
 if (!html.includes("mission=\"carrier\"")) fail("Missing carrier/cockpit feature: mission=\"carrier\"");
 if (!html.includes("FRONTLINE_CARRIER_OPS?.initialize")) fail("Missing carrier/cockpit feature: FRONTLINE_CARRIER_OPS?.initialize");
-if (!html.includes("userData.foldPanels")) fail("Missing carrier/cockpit feature: userData.foldPanels");
+if (!html.includes("foldPanels,tailhookPivot")) fail("Missing carrier/cockpit feature: articulated wing-fold and tailhook assemblies");
 if (!html.includes("function updatePhysicalCockpitSwitches()")) fail("Missing carrier/cockpit feature: function updatePhysicalCockpitSwitches()");
 if (!html.includes("cockpitUI")) fail("Missing carrier/cockpit feature: cockpitUI");
 if (!html.includes("function updateCarrierFlightOperations(dt)")) fail("Missing aircraft/cockpit/carrier feature: carrier approach physics");
