@@ -18,7 +18,7 @@ The current hangar contains **43 fictional platform variants**:
 
 ## Individual aircraft model library
 
-Aircraft-specific geometry is maintained separately in [aircraft-library.js](./aircraft-library.js). Major aircraft now have distinct exterior assemblies rather than relying on one shared outline:
+Aircraft-specific geometry is maintained separately in [aircraft-library.js](./aircraft-library.js). Nine major aircraft have individual fuselage cross-section profiles, wing planforms, tailplane positions, engine mounting heights and model-specific exterior assemblies; they are not just recolours of one generic outline:
 
 - **Vesper fighter / Rook interceptor:** forward canards, canted twin fins, wing-root fairings and dedicated nose fittings.
 - **Aster bomber:** long-range dorsal navigation blister, separate observation glazing, long tailplane and engine fairings.
