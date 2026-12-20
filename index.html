@@ -565,9 +565,9 @@ function makeGround(id,parent){let p=VEHICLES[id],g=new THREE.Group(),armor=mat(
  for(let s of [-1,1]){let lamp=mesh(g,new THREE.SphereGeometry(.12,10,8),new THREE.MeshBasicMaterial({color:s<0?0xff5c5c:0x69e5a1}));lamp.position.set(s*p.span*.4,1,-p.length*.43)}
  g.userData={kind:"ground",rotors:[],platformId:id,suspension,tracked};addGroundDetail(g,id,p,armor,dark,glass,detail);g.userData.platformDetail=window.FRONTLINE_PLATFORM_DETAILS?.buildGround?.(id,{THREE,g,p,mesh,mat,vec,tube,suspension})||null;return g}
 function makePlatform(id,parent=worldRoot){let v=VEHICLES[id],g=v.domain==="air"?makePlane(id,parent):v.domain==="heli"?makeHeli(id,parent):v.domain==="drone"?makeSurveyDrone(id,parent):v.domain==="naval"||v.domain==="sub"?makeShip(id,parent):makeGround(id,parent);g.userData.platformId=id;return g}
-function heightAt(x,z){let n=Math.sin(x*.026)*Math.cos(z*.021)+Math.sin((x+z)*.041)*.32;if(theatre==="alpine")return 2+Math.max(0,Math.sin(x*.019+z*.01)*Math.cos(z*.021))*31+Math.abs(n)*8;if(theatre==="desert")return 1+Math.max(0,n)*7+Math.sin(z*.018)*2;if(theatre==="arctic")return 1+Math.max(0,Math.cos(x*.022-z*.012))*16+Math.abs(n)*4;if(theatre==="islands"){let a=Math.hypot(x+65,z+10),b=Math.hypot(x-58,z-40),c=Math.hypot(x-5,z-88);return -7+Math.max(0,24-a*.45,19-b*.42,16-c*.53)+Math.max(0,n)}if(theatre==="coast")return x< -35?2+Math.max(0,n)*7:-5+Math.max(0,19-Math.hypot(x-72,z+13)*.36)+Math.max(0,n)*1.5;return 0}
+function heightAt(x,z){if(mission==="carrier")return -1;let n=Math.sin(x*.026)*Math.cos(z*.021)+Math.sin((x+z)*.041)*.32;if(theatre==="alpine")return 2+Math.max(0,Math.sin(x*.019+z*.01)*Math.cos(z*.021))*31+Math.abs(n)*8;if(theatre==="desert")return 1+Math.max(0,n)*7+Math.sin(z*.018)*2;if(theatre==="arctic")return 1+Math.max(0,Math.cos(x*.022-z*.012))*16+Math.abs(n)*4;if(theatre==="islands"){let a=Math.hypot(x+65,z+10),b=Math.hypot(x-58,z-40),c=Math.hypot(x-5,z-88);return -7+Math.max(0,24-a*.45,19-b*.42,16-c*.53)+Math.max(0,n)}if(theatre==="coast")return x< -35?2+Math.max(0,n)*7:-5+Math.max(0,19-Math.hypot(x-72,z+13)*.36)+Math.max(0,n)*1.5;return 0}
 function buildTerrain(){
- let size=420,N=130,pos=[],cols=[],idx=[];for(let z=0;z<=N;z++)for(let x=0;x<=N;x++){let wx=(x/N-.5)*size,wz=(z/N-.5)*size,h=heightAt(wx,wz);pos.push(wx,h,wz);let c=h<0?[.16,.25,.28]:theatre==="arctic"?[.66,.72,.7]:theatre==="desert"?[.56,.45,.29]:theatre==="alpine"&&h>18?[.47,.51,.49]:[.29,.39,.28];let variation=Math.sin(wx*.15)*Math.cos(wz*.13)*.035;cols.push(c[0]+variation,c[1]+variation,c[2]+variation)}
+ let size=420,N=130,pos=[],cols=[],idx=[];for(let z=0;z<=N;z++)for(let x=0;x<=N;x++){let wx=(x/N-.5)*size,wz=(z/N-.5)*size,h=heightAt(wx,wz);pos.push(wx,h,wz);let c=mission==="carrier"?[.08,.19,.23]:h<0?[.16,.25,.28]:theatre==="arctic"?[.66,.72,.7]:theatre==="desert"?[.56,.45,.29]:theatre==="alpine"&&h>18?[.47,.51,.49]:[.29,.39,.28];let variation=Math.sin(wx*.15)*Math.cos(wz*.13)*.035;cols.push(c[0]+variation,c[1]+variation,c[2]+variation)}
  for(let z=0;z<N;z++)for(let x=0;x<N;x++){let a=z*(N+1)+x,b=a+N+1;idx.push(a,b,a+1,b,b+1,a+1)}
  let g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));g.setAttribute("color",new THREE.Float32BufferAttribute(cols,3));g.setIndex(idx);g.computeVertexNormals();let ground=mesh(worldRoot,g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98}));ground.castShadow=false;
  let water=mesh(worldRoot,new THREE.PlaneGeometry(700,700),new THREE.MeshStandardMaterial({color:0x315d68,roughness:.32,metalness:.28,transparent:true,opacity:.95}));water.rotation.x=-Math.PI/2;water.position.y=-.25;water.userData.water=true;water.castShadow=false;water.receiveShadow=false;
@@ -620,7 +620,7 @@ function buildTerrain(){
 }
 function addCarrier(){
  carrierModel=makeShip("carrier",worldRoot);
- carrierModel.position.set(0,0,-70);carrierModel.rotation.y=Math.PI;carrierModel.userData.isCarrier=true;
+ carrierModel.position.set(0,0,0);carrierModel.rotation.y=Math.PI;carrierModel.userData.isCarrier=true;
  const p=VEHICLES.carrier,deckY=2.23,deckMat=mat(0xc6c9bd,.78,.16),yellow=mat(0xd8bd69,.68,.2),white=mat(0xd8ddd1,.72,.18),dark=mat(0x26312d,.8,.12);
  const line=(x,z,w,d,m=white,angle=0)=>{let o=mesh(carrierModel,new THREE.BoxGeometry(w,.035,d),m);o.position.set(x,deckY,z);o.rotation.y=angle;return o};
  // Broad deck-edge safety markings and a clearly legible landing area.
@@ -641,8 +641,20 @@ function addCarrier(){
  }
  // Parked deck aircraft add scale and spacing variety.
  for(let i=0;i<3;i++){let plane=makePlane(i===1?"fighter":"trainer",carrierModel);plane.scale.setScalar(i===1?.31:.25);plane.position.set(-p.span*.25+i*7,2.42,-p.length*.16+i*7);plane.rotation.y=Math.PI*.5}
- // Moving deck traffic: two aircraft taxi in separated lanes and a tractor services the island side.
- for(let i=0;i<2;i++){let taxi=makePlane("trainer",carrierModel);taxi.scale.setScalar(.22);taxi.position.set(i?13:-13,2.42,i?18:-18);taxi.rotation.y=Math.PI*.5;taxi.userData.deckRoute={speed:.035+i*.008,phase:i*.5,points:i?[[13,18],[13,-8],[2,-22],[2,18]]:[[-13,-18],[-13,8],[-3,22],[-3,-18]]}}
+ // Two AI carrier aircraft run autonomous cold-start, deck taxi, launch, route and angled-deck recovery cycles.
+ const deckAircraft=[];
+ for(let i=0;i<2;i++){
+  const jet=makePlane("fighter",carrierModel);jet.scale.setScalar(.29);jet.position.set(i?13:-18,deckY+.2,i?24:-24);jet.rotation.y=Math.PI;
+  const panels=[];
+  for(const side of [-1,1]){
+   const hinge=new THREE.Group();jet.add(hinge);hinge.position.set(side*VEHICLES.fighter.span*.32,1.02,.05);
+   const tip=mesh(hinge,new THREE.BoxGeometry(VEHICLES.fighter.span*.16,.12,.9),mat(0x56675d,.52,.32));
+   tip.position.x=side*VEHICLES.fighter.span*.08;tip.userData.detail="folding-wing-tip";
+   hinge.userData.side=side;panels.push(hinge);
+  }
+  jet.userData.foldPanels=panels;deckAircraft.push(jet);
+ }
+ window.FRONTLINE_CARRIER_OPS?.initialize({carrier:carrierModel,aircraft:deckAircraft,deckY,profile:p});
  let tractor=new THREE.Group();carrierModel.add(tractor);let tractorBody=mesh(tractor,new THREE.BoxGeometry(2.2,.9,3.2),mat(0xd1b35e,.7,.2));tractorBody.position.y=.8;let tractorCab=mesh(tractor,new THREE.BoxGeometry(1.5,.8,1.3),mat(0x40514a,.5,.3));tractorCab.position.set(0,1.45,-.2);for(let side of [-1,1])for(let z of [-1,1]){let wheel=mesh(tractor,new THREE.TorusGeometry(.34,.13,8,14),mat(0x202522,.9,.05));wheel.position.set(side*1.05,.38,z*1.05);wheel.rotation.y=Math.PI/2;wheel.userData.motionWheel=true}tractor.position.set(17,2.42,10);tractor.userData.deckRoute={speed:.018,phase:0,points:[[17,10],[17,-12],[10,-18],[10,10]]};
  // Deck crew are visual ambient set dressing; their positions are attached to the carrier's local deck.
  const crew=makeCrew(),crewSpots=[[-11,4],[-8,12],[9,10],[12,-4],[-12,-12],[5,25]];
@@ -1154,7 +1166,7 @@ function animate(){
   const fixed=1/60;let steps=0;
   while(simulationAccumulator>=fixed&&steps<5&&!matchEnded){
    elapsed+=fixed;if(missionPhase==="ACTIVE"||missionPhase==="RETURN")timeLeft-=fixed;
-   updateFlight(fixed);window.FRONTLINE_VEHICLE_MOTION?.tick({dt:fixed,elapsed,player:playerModel,agents:bots.concat(wingmen),flight,carrier:carrierModel,terrainAt:heightAt});window.FRONTLINE_CARRIER_OPS?.tick({dt:fixed,carrier:carrierModel});updateDrones(fixed);updateFriendlies(fixed);updateObjectives(fixed);window.FRONTLINE_EXPANSION?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition,gLoad:flight?.gLoad});window.FRONTLINE_SIM?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition});
+   updateFlight(fixed);window.FRONTLINE_VEHICLE_MOTION?.tick({dt:fixed,elapsed,player:playerModel,agents:bots.concat(wingmen),flight,carrier:carrierModel,terrainAt:heightAt});window.FRONTLINE_CARRIER_OPS?.tick({dt:fixed,carrier:carrierModel,onEvent:(message)=>addFeed(message)});updateDrones(fixed);updateFriendlies(fixed);updateObjectives(fixed);window.FRONTLINE_EXPANSION?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition,gLoad:flight?.gLoad});window.FRONTLINE_SIM?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition});
    simulationAccumulator-=fixed;steps++;
   }
   updateHUD();updateAvionicsHUD();updateRadar();
