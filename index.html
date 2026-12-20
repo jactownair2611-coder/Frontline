@@ -497,11 +497,7 @@ function makeShip(id,parent){let p=VEHICLES[id],g=new THREE.Group(),hull=mat(id=
  
  if(id==="submarine"){g.clear();loft(g,[[-39,.05,.08,0],[-33,1.8,1.6,0],[-22,3,2.15,0],[18,3,2.1,0],[34,1.4,1.2,0],[39,.05,.08,0]],hull,26);let sail=mesh(g,new THREE.BoxGeometry(4,3.6,8),detail);sail.position.set(0,2.8,-6);let top=mesh(g,new THREE.BoxGeometry(3.6,.45,7),glass);top.position.set(0,4.8,-6);[-1,1].forEach(s=>{let fin=mesh(g,new THREE.BoxGeometry(2,.18,8),hull);fin.position.set(s*3,0,17)});g.userData={kind:"sub",rotors:[],platformId:id};addSubmarineDetail(g,detail,glass);g.userData.platformDetail=window.FRONTLINE_PLATFORM_DETAILS?.buildShip?.(id,{THREE,g,p,mesh,mat,vec,tube})||null;return g}
  let deckMesh=mesh(g,new THREE.BoxGeometry(p.span*.91,.35,p.length*.78),deck);deckMesh.position.y=2;
- let sx=carrier?8:cargo?7:combatant?5:6,sy=carrier?9:cargo?6.5:6,sz=carrier?15:cargo?12:10,bridge=mesh(g,new THREE.BoxGeometry(sx,sy,sz),detail);bridge.position.set(p.span*.2,5,carrier?-p.length*.2:-p.length*.17);
- for(let i=0;i<3;i++){let w=mesh(g,new THREE.BoxGeometry(sx+.05,.22,sz*.8),glass);w.position.set(p.span*.2,4+i*1.2,bridge.position.z)}
- tube(g,vec(p.span*.2,8,bridge.position.z),vec(p.span*.2,16,bridge.position.z),.14,detail);
- [10,12,14].forEach(y=>{let arm=mesh(g,new THREE.BoxGeometry(3,.12,.15),detail);arm.position.set(p.span*.2,y,bridge.position.z);let rad=mesh(g,new THREE.SphereGeometry(.32,12,8),glass);rad.position.set(p.span*.2,y+.3,bridge.position.z)});
- [-1,1].forEach(s=>{for(let z=-p.length*.34;z<p.length*.4;z+=p.length/12){let post=mesh(g,new THREE.CylinderGeometry(.035,.04,.6,6),detail);post.position.set(s*p.span*.42,2.45,z)}});
+ // Superstructure, mast, railings and lifeboats are created by the per-class detail library.
  if(id==="carrier"){for(let i=0;i<5;i++){let line=mesh(g,new THREE.BoxGeometry(.35,.04,p.length*.56),mat(0xc3c6b8));line.position.set(-p.span*.28+i*.8,2.22,0)}for(let i=0;i<3;i++){let plane=makePlane("trainer",g);plane.scale.setScalar(.27);plane.position.set(-p.span*.25+i*5,2.3,p.length*.18-i*9)}}
  g.userData={kind:"ship",rotors:[],platformId:id};addShipDetail(g,id,p,detail,glass);g.userData.platformDetail=window.FRONTLINE_PLATFORM_DETAILS?.buildShip?.(id,{THREE,g,p,mesh,mat,vec,tube})||null;return g}
 function makeGround(id,parent){let p=VEHICLES[id],g=new THREE.Group(),armor=mat(PAINT[livery]||PAINT.olive,.76,.25),dark=mat(0x303b35,.8,.15),glass=mat(0x83aab0,.25,.45),detail=mat(0x9ca890,.5,.35);parent.add(g);
