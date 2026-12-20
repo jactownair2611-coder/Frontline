@@ -116,6 +116,7 @@
 <script src="./mission-ai.js"></script>
 <script src="./platform-detail-library.js"></script>
 <script src="./frontline-vehicle-motion.js"></script>
+<script src="./frontline-carrier-ops.js"></script>
 <script src="./campaign-command.js"></script>
 <script src="./simulation-systems.js"></script>
 <script>
@@ -368,6 +369,9 @@ function addCarrier(){
  }
  // Parked deck aircraft add scale and spacing variety.
  for(let i=0;i<3;i++){let plane=makePlane(i===1?"fighter":"trainer",carrierModel);plane.scale.setScalar(i===1?.31:.25);plane.position.set(-p.span*.25+i*7,2.42,-p.length*.16+i*7);plane.rotation.y=Math.PI*.5}
+ // Moving deck traffic: two aircraft taxi in separated lanes and a tractor services the island side.
+ for(let i=0;i<2;i++){let taxi=makePlane("trainer",carrierModel);taxi.scale.setScalar(.22);taxi.position.set(i?13:-13,2.42,i?18:-18);taxi.rotation.y=Math.PI*.5;taxi.userData.deckRoute={speed:.035+i*.008,phase:i*.5,points:i?[[13,18],[13,-8],[2,-22],[2,18]]:[[-13,-18],[-13,8],[-3,22],[-3,-18]]}}
+ let tractor=new THREE.Group();carrierModel.add(tractor);let tractorBody=mesh(tractor,new THREE.BoxGeometry(2.2,.9,3.2),mat(0xd1b35e,.7,.2));tractorBody.position.y=.8;let tractorCab=mesh(tractor,new THREE.BoxGeometry(1.5,.8,1.3),mat(0x40514a,.5,.3));tractorCab.position.set(0,1.45,-.2);for(let side of [-1,1])for(let z of [-1,1]){let wheel=mesh(tractor,new THREE.TorusGeometry(.34,.13,8,14),mat(0x202522,.9,.05));wheel.position.set(side*1.05,.38,z*1.05);wheel.rotation.y=Math.PI/2;wheel.userData.motionWheel=true}tractor.position.set(17,2.42,10);tractor.userData.deckRoute={speed:.018,phase:0,points:[[17,10],[17,-12],[10,-18],[10,10]]};
  // Deck crew are visual ambient set dressing; their positions are attached to the carrier's local deck.
  const crew=makeCrew(),crewSpots=[[-11,4],[-8,12],[9,10],[12,-4],[-12,-12],[5,25]];
  crew.forEach((person,i)=>{let spot=crewSpots[i%crewSpots.length],wp=carrierModel.localToWorld(vec(spot[0],0,spot[1]));person.position.copy(wp);person.rotation.y=carrierModel.rotation.y+(i%2?Math.PI/2:0)});
@@ -602,7 +606,7 @@ function animate(){
   const fixed=1/60;let steps=0;
   while(simulationAccumulator>=fixed&&steps<5&&!matchEnded){
    elapsed+=fixed;timeLeft-=fixed;
-   updateFlight(fixed);window.FRONTLINE_VEHICLE_MOTION?.tick({dt:fixed,elapsed,player:playerModel,agents:bots,flight});updateDrones(fixed);updateFriendlies(fixed);updateObjectives(fixed);window.FRONTLINE_EXPANSION?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition,gLoad:flight?.gLoad});window.FRONTLINE_SIM?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition});
+   updateFlight(fixed);window.FRONTLINE_VEHICLE_MOTION?.tick({dt:fixed,elapsed,player:playerModel,agents:bots.concat(wingmen),flight,carrier:carrierModel});window.FRONTLINE_CARRIER_OPS?.tick({dt:fixed,carrier:carrierModel});updateDrones(fixed);updateFriendlies(fixed);updateObjectives(fixed);window.FRONTLINE_EXPANSION?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition,gLoad:flight?.gLoad});window.FRONTLINE_SIM?.tick({elapsed,dt:fixed,position:playerModel?.position,speed:flight?.speed,condition:flight?.condition});
    simulationAccumulator-=fixed;steps++;
   }
   updateHUD();updateAvionicsHUD();updateRadar();
