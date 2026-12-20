@@ -274,7 +274,7 @@ const STORES={sensor:["Terrain survey pod","Nonfunctional mapping and sensor dis
 const PAINT={olive:0x66775b,navy:0x506d7c,desert:0xb29a70,arctic:0xc2cbc9,carbon:0x46514c};
 let renderer,scene,camera,clock,raycaster,worldRoot,playerModel,profile,flight,carrierModel=null,wingmen=[],bots=[],objectives=[],effects=[];
 let mode="cockpit",running=false,paused=true,locked=false,matchEnded=false,elapsed=0,timeLeft=600,score=0,disabled=0,lastShot=0,lastGear=0,lastFlaps=0,lastView=0,lastViewInput=false,gearDown=true,flapsDown=false;
-let xp=+(localStorage.getItem("frontline_campaign_xp")||0),completed=+(localStorage.getItem("frontline_campaign_missions")||0),selected="fighter",theatre="coast",mission="patrol",store="sensor",livery="olive",keys={},feed=[],yaw=0,pitch=0,mouseLook=false,oldPos=new THREE.Vector3();
+let xp=+(localStorage.getItem("frontline_campaign_xp")||0),completed=+(localStorage.getItem("frontline_campaign_missions")||0),selected="fighter",theatre="coast",mission="carrier",store="sensor",livery="olive",keys={},feed=[],yaw=0,pitch=0,mouseLook=false,oldPos=new THREE.Vector3();
 let homeBase=null,launchOrigin=null,baseMarker=null,missionPhase="STARTUP",cockpitPanelExpanded=false,recoveryHold=0,startupStage="COLD";
 let HUD={};
 const vec=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -750,7 +750,7 @@ function buildWorld(){
  buildTerrain();
  const carrierAir=mission==="carrier"&&profile.domain==="air";
  const airGearClearance=.3+Math.max(.8,profile.size||1)*.27;
- if(carrierAir)addCarrier();
+ if(mission==="carrier")addCarrier();
  let startX=0,startZ=0,startY=0,heading=0;
  if(profile.domain==="air"){
   if(carrierAir){startX=0;startZ=-35;startY=5;heading=0}
