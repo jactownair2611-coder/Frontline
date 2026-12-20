@@ -9,7 +9,7 @@ function tick({dt,elapsed,player,agents,flight}){
    root.traverse(o=>{if(o.userData?.motionWheel)o.rotation.x+=speed*.22*dt});
    const base=root.userData._motionBase||(root.userData._motionBase={x:root.rotation.x,z:root.rotation.z});
    const phase=elapsed*(1.4+Math.min(1,Math.abs(speed)/18)*2)+(isPlayer?0:root.id*.01),moving=Math.min(1,Math.abs(speed)/18);
-   root.rotation.x=base.x+Math.sin(phase)*.008*moving;root.rotation.z=base.z+Math.sin(phase*.73)*.012*moving;
+   root.rotation.x=(isPlayer&&flight?flight.pitch:base.x)+Math.sin(phase)*.008*moving;root.rotation.z=(isPlayer&&flight?flight.roll:base.z)+Math.sin(phase*.73)*.012*moving;
   }else if(kind==="ship"){
    const base=root.userData._motionBase||(root.userData._motionBase={x:root.rotation.x,z:root.rotation.z,y:root.position.y});
    const sea=window.FRONTLINE_SIM?.environment?.().seaState??.25,phase=elapsed*(.45+sea*.8)+(isPlayer?0:root.id*.03);
