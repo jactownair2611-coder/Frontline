@@ -102,15 +102,6 @@ for (const requiredFlow of [
   if (!html.includes(requiredFlow)) fail("Required cockpit/mission flow is missing: " + requiredFlow);
 }
 
-if (errors.length) {
-  console.error("\nFRONTLINE STATIC SMOKE CHECK FAILED");
-  errors.forEach(error => console.error("FAIL " + error));
-  process.exit(1);
-}
-
-console.log("\nFRONTLINE STATIC SMOKE CHECK PASSED");
-console.log("Checked " + checkedScripts + " local/inline JavaScript sources and " + requiredIds.length + " critical HTML IDs.");
-console.log("Note: this is a static check; it does not replace in-browser mission or performance testing.");
 
 if (!html.includes("mission=\"carrier\"")) fail("Missing carrier/cockpit feature: mission=\"carrier\"");
 if (!html.includes("FRONTLINE_CARRIER_OPS?.initialize")) fail("Missing carrier/cockpit feature: FRONTLINE_CARRIER_OPS?.initialize");
@@ -133,3 +124,13 @@ if (!carrierOps.includes("traffic.launchOwner")) fail("Missing carrier AI featur
 if (!carrierOps.includes("traffic.recoveryOwner")) fail("Missing carrier AI feature: recovery slot reservation");
 if (!carrierOps.includes("setTailhook(root,true)")) fail("Missing carrier AI feature: AI hook deployment");
 if (!carrierOps.includes("const blocked=aircraft.some")) fail("Missing carrier AI feature: tractor deck traffic hold");
+
+if (errors.length) {
+  console.error("\nFRONTLINE STATIC SMOKE CHECK FAILED");
+  errors.forEach(error => console.error("FAIL " + error));
+  process.exit(1);
+}
+
+console.log("\nFRONTLINE STATIC SMOKE CHECK PASSED");
+console.log("Checked " + checkedScripts + " local/inline JavaScript sources and " + requiredIds.length + " critical HTML IDs.");
+console.log("Note: this is a static check; it does not replace in-browser mission or performance testing.");
