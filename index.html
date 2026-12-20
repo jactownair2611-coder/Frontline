@@ -592,7 +592,8 @@ function updateDrones(dt){
  if(!objectives.length)return;
  bots.forEach((b,i)=>{
   if(b.disabled)return;
-  const behaviorSet=mission==="rescue"?["SEARCH GRID","LOW WATCH","RELAY ORBIT","SEARCH GRID"]:mission==="naval"?["LANE PATROL","BUOY ORBIT","HIGH WATCH","LANE PATROL"]:mission==="escort"?["RACETRACK","TRAIL WATCH","HIGH WATCH","RACETRACK"]:mission==="ground"?["ROAD PATROL","RIDGE WATCH","ROAD PATROL","LOW SURVEY"]:mission==="recon"||mission==="drone"?["GRID SWEEP","GRID SWEEP","HIGH WATCH","LOW SURVEY"]:["ORBIT","RACETRACK","HIGH WATCH","LOW SURVEY"];\n  const ai=b.ai||(b.ai={phase:i*1.6,heading:0,speed:0,taskIndex:i%objectives.length,reportClock:0,behavior:behaviorSet[i%4],direction:i%2?-1:1});
+  const behaviorSet=mission==="rescue"?["SEARCH GRID","LOW WATCH","RELAY ORBIT","SEARCH GRID"]:mission==="naval"?["LANE PATROL","BUOY ORBIT","HIGH WATCH","LANE PATROL"]:mission==="escort"?["RACETRACK","TRAIL WATCH","HIGH WATCH","RACETRACK"]:mission==="ground"?["ROAD PATROL","RIDGE WATCH","ROAD PATROL","LOW SURVEY"]:mission==="recon"||mission==="drone"?["GRID SWEEP","GRID SWEEP","HIGH WATCH","LOW SURVEY"]:["ORBIT","RACETRACK","HIGH WATCH","LOW SURVEY"];
+  const ai=b.ai||(b.ai={phase:i*1.6,heading:0,speed:0,taskIndex:i%objectives.length,reportClock:0,behavior:behaviorSet[i%4],direction:i%2?-1:1});
   ai.phase+=dt*(ai.behavior==="RACETRACK"?.11:.16)*ai.direction;
   const obj=objectives[ai.taskIndex%objectives.length];
   const radius=ai.behavior==="LOW SURVEY"?31:ai.behavior==="HIGH WATCH"?24:mission==="recon"?27:19,angle=ai.phase+i*1.9;
