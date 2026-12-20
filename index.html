@@ -193,7 +193,7 @@ function makePlane(id,parent){
  g.userData.authored=window.FRONTLINE_AIRCRAFT_LIBRARY?.build?.(id,{THREE,g,p,body,edge,glass,mesh,mat,vec,tube,wing,canopy,loft})||null;
  return g;
 }
-function makeHeli(id,parent){let p=VEHICLES[id],g=new THREE.Group(),body=mat(PAINT[livery]||PAINT.olive,.6,.25),edge=mat(0x35423d,.5,.35),rot=new THREE.Group(),tailRotor=new THREE.Group();parent.add(g);g.add(rot);g.add(tailRotor);
+function makeHeli(id,parent){let p=VEHICLES[id],g=new THREE.Group(),body=mat(PAINT[livery]||PAINT.olive,.6,.25),edge=mat(0x35423d,.5,.35),glass=new THREE.MeshPhysicalMaterial({color:0x83b7c3,metalness:.28,roughness:.12,transparent:true,opacity:.76,clearcoat:1}),rot=new THREE.Group(),tailRotor=new THREE.Group();parent.add(g);g.add(rot);g.add(tailRotor);
  loft(g,[[-6,.08,.1,1.3],[-5,.25,.24,1.3],[-3.2,.7,.73,1.3],[-1.4,1,.96,1.3],[1.4,.94,.85,1.3],[3,.56,.5,1.3],[4.8,.2,.2,1.45],[5.2,.1,.1,1.45]],body,20);canopy(g,vec(0,1.65,-2),vec(.83,.56,1.08));
  [-.5,0,.5].forEach(x=>{let f=mesh(g,new THREE.BoxGeometry(.035,.82,.06),edge);f.position.set(x,1.65,-2.06)});
  loft(g,[[3.6,.27,.25,1.5],[5,.2,.18,1.5],[8,.12,.1,1.5],[10,.05,.06,1.5]],body,14);fin(g,body);
