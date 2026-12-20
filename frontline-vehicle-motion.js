@@ -1,10 +1,11 @@
 /* FRONTLINE vehicle motion layer — visual articulation driven by simulation state. */
 (()=>{"use strict";
-function tick({dt,elapsed,player,agents,flight}){
+function tick({dt,elapsed,player,agents,flight,carrier}){
  const actors=[];if(player)actors.push({root:player,speed:flight?.speed||0,player:true});
  (agents||[]).forEach(a=>{if(a?.root)actors.push({root:a.root,speed:a.ai?.speed||a.speed||12,player:false})});
  actors.forEach(({root,speed,player:isPlayer})=>{
   const kind=root.userData?.kind;
+  if(kind==="ground"&&root.userData.suspension){let left=0,right=0;root.userData.suspension.forEach(w=>{const road=Math.sin(elapsed*2.15+w.phase)*.55+Math.sin(elapsed*.73+w.phase*1.7)*.25,target=clamp(.5+road*.5,0,1)*w.travel;const spring=(target-w.compression)*34-w.velocity*8;w.velocity+=spring*dt;w.compression=clamp(w.compression+w.velocity*dt,0,w.travel);w.pivot.position.y=w.baseY-w.compression;if(w.side<0)left+=w.compression;else right+=w.compression});const n=Math.max(1,root.userData.suspension.length/2);root.rotation.x+=(left+right)/(2*n)*.006;root.rotation.z=THREE.MathUtils.damp(root.rotation.z,(right-left)/n*.12,.8,dt)}
   if(kind==="air")root.userData?.fans?.forEach(f=>{f.rotation.z+=dt*(speed>0?28:5)});
   if(kind==="ground"){
    root.traverse(o=>{if(o.userData?.motionWheel)o.rotation.x+=speed*.22*dt});
