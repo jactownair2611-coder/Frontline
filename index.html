@@ -310,7 +310,9 @@ function loft(parent,stations,m,seg=32){
    for(let step=0;step<4;step++){
     const t=step/4,t2=t*t,t3=t2*t;
     const blend=(p0,p1,p2,p3)=>.5*((2*p1)+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t2+(-p0+3*p1-3*p2+p3)*t3);
-    smooth.push([b[0]+(c[0]-b[0])*t,blend(a[1],b[1],c[1],d[1]),blend(a[2],b[2],c[2],d[2]),blend(a[3],b[3],c[3],d[3])]);
+    const rx=Math.max(.001,blend(a[1],b[1],c[1],d[1]));
+    const ry=Math.max(.001,blend(a[2],b[2],c[2],d[2]));
+    smooth.push([b[0]+(c[0]-b[0])*t,rx,ry,blend(a[3],b[3],c[3],d[3])]);
    }
   }
   smooth.push(stations[stations.length-1]);
