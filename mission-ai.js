@@ -4,7 +4,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const damp=(a,b,k,dt)=>b+(a-b)*Math.exp(-k*dt);
 function angleDelta(a,b){return ((b-a+Math.PI*3)%(Math.PI*2))-Math.PI}
 function rotate(v,a){const c=Math.cos(a),s=Math.sin(a);return{x:v.x*c-v.z*s,z:v.x*s+v.z*c}}
-function findGroundRoute(start,goal,terrainAt){
+function findGroundRoute(start,goal,terrainAt,THREE){
  const step=18,min=-198,count=23;
  const cell=p=>({x:clamp(Math.round((p.x-min)/step),0,count-1),z:clamp(Math.round((p.z-min)/step),0,count-1)});
  const world=(c)=>({x:min+c.x*step,z:min+c.z*step});
@@ -124,7 +124,7 @@ function update(ctx){
   if(ground&&!holdMode){
    const step=18,cell=x=>Math.floor((x+198)/step),goalKey=cell(target.x)+":"+cell(target.z);
    if(!ai.route||ai.routeGoalKey!==goalKey){
-    ai.route=findGroundRoute(root.position,target,terrainAt);ai.routeIndex=0;ai.routeGoalKey=goalKey;
+    ai.route=findGroundRoute(root.position,target,terrainAt,THREE);ai.routeIndex=0;ai.routeGoalKey=goalKey;
    }
    while(ai.route&&ai.routeIndex<ai.route.length&&root.position.distanceTo(ai.route[ai.routeIndex])<11)ai.routeIndex++;
    if(ai.route&&ai.routeIndex<ai.route.length)target.copy(ai.route[ai.routeIndex]);
